@@ -1,0 +1,29 @@
+{
+  "name": "memora-functions",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "test:emulator": "firebase emulators:exec --only firestore --project demo-memora \"node --test 'src/**/*.emu.ts'\"",
+    "check:contracts": "node ../scripts/check-contracts.mjs",
+    "check": "npm run typecheck && npm test && npm run check:contracts",
+    "emulators": "npm run build && firebase emulators:start --config ../firebase.copy.json",
+    "deploy:dev": "firebase deploy --only functions --project dev --config ../firebase.copy.json"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0",
+    "firebase-functions": "^7.4.0",
+    "openai": "^6.49.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "main": "lib/index.js"
+}

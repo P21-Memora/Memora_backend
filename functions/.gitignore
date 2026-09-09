@@ -1,0 +1,12 @@
+node_modules/
+/lib/
+
+# Local config and secrets: never commit real values
+.env
+.env.*
+!.env.example
+.secret.local
+
+# Logs and OS files
+*.log
+.DS_Store

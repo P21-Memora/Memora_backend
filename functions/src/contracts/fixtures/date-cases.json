@@ -1,0 +1,40 @@
+{
+  "_comment": "Shared test vectors for dates.ts and CalendarDate.swift. Instants are ISO-8601 UTC.",
+  "localDateOf": [
+    { "instant": "2026-10-01T03:30:00Z", "timeZone": "America/Toronto", "expected": "2026-09-30" },
+    { "instant": "2026-10-01T03:30:00Z", "timeZone": "Asia/Shanghai", "expected": "2026-10-01" },
+    { "instant": "2026-03-08T06:59:00Z", "timeZone": "America/Toronto", "expected": "2026-03-08" },
+    { "instant": "2026-12-31T23:30:00Z", "timeZone": "Pacific/Auckland", "expected": "2027-01-01" },
+    { "instant": "2026-01-01T00:30:00Z", "timeZone": "Pacific/Honolulu", "expected": "2025-12-31" },
+    { "instant": "2026-06-15T12:00:00Z", "timeZone": "Not/AZone", "expected": "2026-06-15" }
+  ],
+  "validCalendarDates": ["2026-09-30", "2024-02-29", "1900-01-01", "2026-12-31"],
+  "invalidCalendarDates": ["2026-02-29", "2026-13-01", "2026-00-10", "2026-04-31", "2026-9-30", "20260930", "", "2026-09-30T00:00:00Z"],
+  "monthOf": [
+    { "date": "2026-09-30", "expected": "2026-09" },
+    { "date": "2027-01-01", "expected": "2027-01" }
+  ],
+  "addMonths": [
+    { "month": "2026-12", "delta": 1, "expected": "2027-01" },
+    { "month": "2026-01", "delta": -1, "expected": "2025-12" },
+    { "month": "2026-09", "delta": 0, "expected": "2026-09" },
+    { "month": "2026-03", "delta": -15, "expected": "2024-12" }
+  ],
+  "addDays": [
+    { "date": "2026-12-31", "delta": 1, "expected": "2027-01-01" },
+    { "date": "2024-03-01", "delta": -1, "expected": "2024-02-29" }
+  ],
+  "validateExperienceDate": [
+    { "date": "2026-10-01", "now": "2026-10-01T03:30:00Z", "timeZone": "America/Toronto", "ok": true },
+    { "date": "2026-10-02", "now": "2026-10-01T03:30:00Z", "timeZone": "America/Toronto", "ok": false, "reason": "inFuture" },
+    { "date": "1899-12-31", "now": "2026-10-01T03:30:00Z", "timeZone": "America/Toronto", "ok": false, "reason": "tooEarly" },
+    { "date": "2026-02-30", "now": "2026-10-01T03:30:00Z", "timeZone": "America/Toronto", "ok": false, "reason": "notACalendarDate" }
+  ],
+  "monthsToInvalidate": [
+    { "from": null, "to": "2026-09", "expected": ["2026-09", "2026-10"] },
+    { "from": "2026-09", "to": null, "expected": ["2026-09", "2026-10"] },
+    { "from": "2026-08", "to": "2026-09", "expected": ["2026-08", "2026-09", "2026-10"] },
+    { "from": "2026-03", "to": "2026-09", "expected": ["2026-03", "2026-04", "2026-09", "2026-10"] },
+    { "from": "2026-12", "to": "2026-12", "expected": ["2026-12", "2027-01"] }
+  ]
+}

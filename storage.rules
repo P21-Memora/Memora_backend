@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// Memora Cloud Storage rules — convention in docs/contracts/07-storage.md.
+// Limits must match STORAGE_LIMITS in functions/src/contracts/storage.ts
+// (10 MB originals/avatars, 1 MB thumbnails, JPEG only, lowercase-UUID file names).
+// Clients may create and read their own objects; only the backend updates or deletes.
+// Emulator tests: item 36.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isPhotoFile(file) {
+      return file.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]jpg$');
+    }
+
+    function isJpegUnder(maxBytes) {
+      return request.resource.size > 0
+        && request.resource.size <= maxBytes
+        && request.resource.contentType == 'image/jpeg';
+    }
+
+    // The upload must name a conversation the user owns (cross-service rule: one Firestore read).
+    function belongsToOwnConversation(uid) {
+      return request.resource.metadata != null
+        && request.resource.metadata.conversationId is string
+        && firestore.exists(/databases/(default)/documents/users/$(uid)/conversations/$(request.resource.metadata.conversationId));
+    }
+
+    // Originals: users/{uid}/photos/{photoId}.jpg
+    match /users/{uid}/photos/{file} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isPhotoFile(file)
+        && isJpegUnder(10 * 1024 * 1024)
+        && belongsToOwnConversation(uid);
+      allow update, delete: if false;
+    }
+
+    // Thumbnails: users/{uid}/thumbs/{photoId}.jpg
+    match /users/{uid}/thumbs/{file} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isPhotoFile(file)
+        && isJpegUnder(1 * 1024 * 1024)
+        && belongsToOwnConversation(uid);
+      allow update, delete: if false;
+    }
+
+    // Profile picture: users/{uid}/avatar/{photoId}.jpg (no conversation)
+    match /users/{uid}/avatar/{file} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isPhotoFile(file) && isJpegUnder(10 * 1024 * 1024);
+      allow update, delete: if false;
+    }
+
+    // Everything else is denied.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

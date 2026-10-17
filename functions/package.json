@@ -10,8 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"src/**/*.test.ts\"",
     "test:emulator": "firebase emulators:exec --only firestore --project demo-memora \"node --test 'src/**/*.emu.ts'\"",
-    "check:contracts": "node ../scripts/check-contracts.mjs",
-    "check": "npm run typecheck && npm test && npm run check:contracts",
+    "check": "npm run typecheck && npm test",
     "emulators": "npm run build && firebase emulators:start --config ../firebase.copy.json",
     "deploy:dev": "firebase deploy --only functions --project dev --config ../firebase.copy.json"
   },

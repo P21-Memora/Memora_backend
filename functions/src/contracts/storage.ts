@@ -1,6 +1,6 @@
 /**
  * Memora Cloud Storage convention — SOURCE OF TRUTH. Spec: docs/contracts/07-storage.md
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/StoragePaths.swift
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/StoragePaths.swift
  * Rules: storage.rules (repo root) must agree with STORAGE_LIMITS.
  *
  * Firestore stores photo IDs only. Paths are always derived here from (uid, photoId),

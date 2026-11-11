@@ -1,14 +1,13 @@
 /**
  * Memora shared enums — SOURCE OF TRUTH.
  *
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/Enums.swift
- * Drift check:  node scripts/check-contracts.mjs
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/Enums.swift
  *
  * Rules
  * - Raw values are lowerCamelCase strings and are stored in Firestore as-is.
  * - Never rename or remove a value that has shipped; add new values instead.
  * - Display labels live in the client (Enums+Display.swift), not here.
- * - Keep this file dependency-free (no zod) so the check script can import it directly.
+ * - Keep this file dependency-free (no zod).
  */
 
 // ── Classification ────────────────────────────────────────────────────────────
@@ -198,7 +197,7 @@ export const ERROR_CODES = [
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
-/** Registry used by scripts/check-contracts.mjs. Key = Swift enum name. */
+/** Registry of shared enums. Key = Swift enum name. */
 export const SHARED_ENUMS = {
   Emotion: EMOTIONS,
   LifeArea: LIFE_AREAS,

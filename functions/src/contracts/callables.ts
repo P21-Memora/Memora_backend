@@ -1,6 +1,6 @@
 /**
  * Memora callable contracts — SOURCE OF TRUTH. Spec: docs/contracts/03-callables.md
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/Callables.swift
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/Callables.swift
  *
  * Conventions
  * - Requests are strict objects: unknown keys are rejected.
@@ -200,7 +200,7 @@ export function fieldNames(schema: z.ZodType): string[] {
   return Object.keys(shape);
 }
 
-/** Named schemas mirrored as Swift structs (Swift name = key). Used by check-contracts. */
+/** Named schemas mirrored as Swift structs (Swift name = key). */
 export const SHARED_CALLABLE_TYPES: Record<string, z.ZodType> = {
   DemographicsInput,
   MemoryPatch,

@@ -1,6 +1,6 @@
 /**
  * Memora date rules — SOURCE OF TRUTH. Spec: docs/contracts/06-dates.md
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/CalendarDate.swift
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/CalendarDate.swift
  *
  * Core rule: an experience date is a CALENDAR DATE ("YYYY-MM-DD"), not an instant.
  * It has no time and no timezone, so it never shifts month when the user travels

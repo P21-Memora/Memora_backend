@@ -1,13 +1,13 @@
 /**
  * Memora Firestore data model — SOURCE OF TRUTH. Spec: docs/contracts/01-data-model.md
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/Model.swift
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/Model.swift
  *
  * Every business record lives under users/{uid}. Clients READ their own docs; all WRITES go
  * through Cloud Functions (except Storage uploads). Nullable fields are always present and
  * written as null — never omitted — so both sides decode the same shape.
  *
- * Each *_FIELDS list must name exactly the interface's keys (compile-time check below each),
- * and scripts/check-contracts.mjs compares them with the Swift structs' properties.
+ * Each *_FIELDS list must name exactly the interface's keys (compile-time check below each);
+ * the Swift structs must use the same property names.
  */
 import type {
   AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsStatus, LifeArea,
@@ -268,7 +268,7 @@ export const OPERATION_FIELDS = [
 ] as const;
 const _op: Exact<OperationDoc, typeof OPERATION_FIELDS> = OPERATION_FIELDS;
 
-/** Registry for scripts/check-contracts.mjs. Key = Swift struct name. Operation is server-only (no Swift). */
+/** Registry of shared models. Key = Swift struct name. Operation is server-only (no Swift). */
 export const SHARED_MODELS = {
   Lease: LEASE_FIELDS,
   EvidencedText: EVIDENCED_TEXT_FIELDS,

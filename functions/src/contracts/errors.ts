@@ -1,6 +1,6 @@
 /**
  * Memora callable errors — SOURCE OF TRUTH. Spec: docs/contracts/03-callables.md
- * Swift mirror: Memora_IOS/Memora_IOS/Contracts/MemoraError.swift
+ * Swift mirror: Memora_iOS/Memora_IOS/Contracts/MemoraError.swift
  *
  * Every thrown error is an HttpsError(httpsCode, message, details) where
  * details = { code: ErrorCode, retryable, field?, reason? }.

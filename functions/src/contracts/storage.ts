@@ -38,6 +38,8 @@ export const storagePaths = {
   photo: (uid: string, photoId: string) => `users/${uid}/photos/${photoId}.jpg`,
   thumb: (uid: string, photoId: string) => `users/${uid}/thumbs/${photoId}.jpg`,
   avatar: (uid: string, photoId: string) => `users/${uid}/avatar/${photoId}.jpg`,
+  /** Shared default profile picture, used when users/{uid}.avatarPhotoId is null. Read-only for signed-in users. */
+  defaultAvatar: () => "defaults/avatar.jpg",
   /** Prefix for account deletion (item 53). */
   userRoot: (uid: string) => `users/${uid}/`,
 } as const;

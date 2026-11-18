@@ -10,6 +10,8 @@ import { canonicalize } from "../contracts/revisions.ts";
 import type { CallableRequest } from "../contracts/callables.ts";
 import type { Handler } from "../handle.ts";
 import type { DocData } from "../lib/store.ts";
+import { verifyAvatar } from "../lib/photos.ts";
+import { storagePaths } from "../contracts/storage.ts";
 
 /** Questionnaire version stored on the profile. Bump when the questions change. */
 export const PROFILE_VERSION = 1;
@@ -52,8 +54,11 @@ function cleanDemographics(d: CallableRequest<"completeOnboarding">["demographic
   };
 }
 
-export const updateProfile: Handler<"updateProfile"> = async ({ uid, request, store, now }) => {
-  return store.runTransaction(async (tx) => {
+export const updateProfile: Handler<"updateProfile"> = async ({ uid, request, store, now, photos }) => {
+  // A new profile picture must already be uploaded to users/{uid}/avatar/{id}.jpg.
+  if (request.avatarPhotoId) await verifyAvatar(photos, uid, request.avatarPhotoId);
+
+  const previousAvatar = await store.runTransaction(async (tx) => {
     const path = paths.user(uid);
     const existing = await tx.get(path);
     const t = now();
@@ -74,8 +79,14 @@ export const updateProfile: Handler<"updateProfile"> = async ({ uid, request, st
 
     if (existing) tx.update(path, patch);
     else tx.set(path, { ...newProfile(t), ...patch });
-    return { ok: true as const };
+    return typeof existing?.avatarPhotoId === "string" ? existing.avatarPhotoId : null;
   });
+
+  // The old picture is no longer referenced: delete it (best effort, after the write committed).
+  if (request.avatarPhotoId !== undefined && previousAvatar && previousAvatar !== request.avatarPhotoId && photos) {
+    await photos.delete(storagePaths.avatar(uid, previousAvatar)).catch(() => undefined);
+  }
+  return { ok: true as const };
 };
 
 export const completeOnboarding: Handler<"completeOnboarding"> = async ({ uid, request, store, now }) => {

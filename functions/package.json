@@ -12,7 +12,8 @@
     "test:emulator": "firebase emulators:exec --only firestore --project demo-memora \"node --test 'src/**/*.emu.ts'\"",
     "check": "npm run typecheck && npm test",
     "emulators": "npm run build && firebase emulators:start --config ../firebase.copy.json",
-    "deploy:dev": "firebase deploy --only functions --project dev --config ../firebase.copy.json"
+    "deploy:dev": "firebase deploy --only functions --project dev --config ../firebase.copy.json",
+    "upload:default-avatar": "node scripts/upload-default-avatar.mjs"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

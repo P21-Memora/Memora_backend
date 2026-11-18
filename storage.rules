@@ -55,6 +55,12 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // Shared default profile picture (uploaded by an admin; shown when avatarPhotoId is null).
+    match /defaults/{file} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // Everything else is denied.
     match /{allPaths=**} {
       allow read, write: if false;

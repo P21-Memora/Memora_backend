@@ -29,6 +29,13 @@ export async function verifyPhotos(photos: PhotoStore | undefined, uid: string, 
   }));
 }
 
+/** A new profile picture must exist under the caller's avatar folder as a JPEG. */
+export async function verifyAvatar(photos: PhotoStore | undefined, uid: string, photoId: string) {
+  if (!photos) throw new MemoraFailure("photoInvalid", { reason: "storageUnavailable" });
+  const info = await photos.info(storagePaths.avatar(uid, photoId));
+  if (!info || info.contentType !== "image/jpeg") throw new MemoraFailure("photoInvalid", { field: "avatarPhotoId" });
+}
+
 /** Item 38: base64 data URLs (never public/signed URLs). Missing images are skipped. */
 export async function photoDataUrls(photos: PhotoStore | undefined, uid: string, ids: readonly string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();

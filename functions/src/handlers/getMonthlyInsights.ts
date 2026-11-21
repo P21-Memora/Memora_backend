@@ -7,7 +7,8 @@
  * AI failures are recorded on the doc (status `failed` + failureCode) and returned, not thrown,
  * so the app shows counts plus a Retry.
  */
-import { EMOTIONS, LIFE_AREAS, type Emotion, type InsightsStatus, type LifeArea } from "../contracts/enums.ts";
+import { EMOTIONS, type Emotion, type InsightsStatus } from "../contracts/enums.ts";
+import { tagUsage } from "../contracts/tags.ts";
 import { previousMonth, type MonthKey } from "../contracts/dates.ts";
 import { DATA_SCHEMA_VERSION, paths, type InsightsCounts, type MonthlyInsightsDoc, type Write } from "../contracts/model.ts";
 import { isInsightsCacheValid } from "../contracts/revisions.ts";
@@ -22,15 +23,12 @@ import { failureCodeOf, MemoraFailure } from "../lib/failure.ts";
 import { isLeaseFree, LEASE_MS } from "../lib/lease.ts";
 import type { DocData, TxStore } from "../lib/store.ts";
 
-/** Item 39: counts are computed here, never by the model. Zero counts included. */
+/** Item 39: counts are computed here, never by the model. Emotion zeros included; tags only when used. */
 export function computeCounts(memories: readonly InsightsInputMemory[], sourceRevision: number): InsightsCounts {
   const emotions = Object.fromEntries(EMOTIONS.map((e) => [e, 0])) as Record<Emotion, number>;
-  const lifeAreas = Object.fromEntries(LIFE_AREAS.map((a) => [a, 0])) as Record<LifeArea, number>;
-  for (const m of memories) {
-    for (const e of new Set(m.emotions)) emotions[e] += 1;
-    for (const a of new Set(m.lifeAreas)) lifeAreas[a] += 1;
-  }
-  return { sourceRevision, savedMemoryCount: memories.length, emotions, lifeAreas };
+  for (const m of memories) for (const e of new Set(m.emotions)) emotions[e] += 1;
+  const tags = Object.fromEntries(tagUsage(memories.map((m) => m.tags)));
+  return { sourceRevision, savedMemoryCount: memories.length, emotions, tags };
 }
 
 async function savedMemoriesOf(store: TxStore, uid: string, month: MonthKey): Promise<InsightsInputMemory[]> {
@@ -42,7 +40,7 @@ async function savedMemoriesOf(store: TxStore, uid: string, month: MonthKey): Pr
       title: r.data.title as string,
       body: r.data.body as string,
       emotions: (r.data.emotions as Emotion[]) ?? [],
-      lifeAreas: (r.data.lifeAreas as LifeArea[]) ?? [],
+      tags: (r.data.tags as string[]) ?? [],
     }))
     .sort((a, b) => (a.experienceDate < b.experienceDate ? 1 : a.experienceDate > b.experienceDate ? -1 : 0));
 }

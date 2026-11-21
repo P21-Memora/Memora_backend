@@ -27,16 +27,6 @@ export const EMOTIONS = [
 ] as const;
 export type Emotion = (typeof EMOTIONS)[number];
 
-export const LIFE_AREAS = [
-  "schoolCareer",
-  "relationships",
-  "family",
-  "personalGrowth",
-  "healthWellbeing",
-  "experiences",
-] as const;
-export type LifeArea = (typeof LIFE_AREAS)[number];
-
 // ── Records ───────────────────────────────────────────────────────────────────
 
 /** memories/{id}.status — only `saved` enters the archive and Insights. */
@@ -200,7 +190,6 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** Registry of shared enums. Key = Swift enum name. */
 export const SHARED_ENUMS = {
   Emotion: EMOTIONS,
-  LifeArea: LIFE_AREAS,
   MemoryStatus: MEMORY_STATUSES,
   ConversationStatus: CONVERSATION_STATUSES,
   MessageRole: MESSAGE_ROLES,

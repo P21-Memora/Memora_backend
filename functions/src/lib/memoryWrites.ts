@@ -15,7 +15,7 @@ export function snapshotOf(doc: DocData | undefined | null): MemorySnapshot | nu
     title: doc.title as string,
     body: doc.body as string,
     emotions: doc.emotions as MemorySnapshot["emotions"],
-    lifeAreas: doc.lifeAreas as MemorySnapshot["lifeAreas"],
+    tags: (doc.tags as string[]) ?? [],
     experienceDate: doc.experienceDate as string,
     photoIds: (doc.photoIds as string[]) ?? [],
     isFavorite: !!doc.isFavorite,

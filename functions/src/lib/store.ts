@@ -23,6 +23,8 @@ export interface ListOptions {
   orderBy?: string;
   direction?: "asc" | "desc";
   limit?: number;
+  /** Only these fields (projection); omit for whole documents. */
+  select?: string[];
 }
 
 export interface TxStore {
@@ -63,6 +65,7 @@ export function firestoreStore(db: Firestore): TxStore {
       for (const [f, v] of o.where ?? []) q = q.where(f, "==", v);
       if (o.orderBy) q = q.orderBy(o.orderBy, o.direction ?? "asc");
       if (o.limit) q = q.limit(o.limit);
+      if (o.select) q = q.select(...o.select);
       const snap = await q.get();
       return snap.docs.map((d) => ({ id: d.id, data: d.data() as DocData }));
     },

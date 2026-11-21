@@ -6,7 +6,7 @@ import * as Ins from "./monthlyInsights.ts";
 import { buildStructuredRequest, parseStructuredResponse } from "./responses.ts";
 import { modelConfig, PROMPT_VERSIONS } from "./config.ts";
 import { MemoraFailure } from "../lib/failure.ts";
-import { EMOTIONS, LIFE_AREAS } from "../contracts/enums.ts";
+import { EMOTIONS } from "../contracts/enums.ts";
 
 const fails = (c: string, reason?: string) => (e: unknown) =>
   e instanceof MemoraFailure && e.code === c && (reason === undefined || e.reason === reason);
@@ -24,7 +24,7 @@ test("output schemas are strict-mode compatible and match the zod parsers", () =
 test("model config comes from env", () => {
   assert.deepEqual(modelConfig("memoryDraft", { MEMORY_MODEL: "model-x" }), { model: "model-x", maxOutputTokens: 1500 });
   assert.throws(() => modelConfig("chat", {}), /CHAT_MODEL/);
-  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@1");
+  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@2");
 });
 
 // ── Draft ──
@@ -33,23 +33,24 @@ const msgs = [
   { id: "B", role: "assistant" as const, text: "How did it go?", photoCount: 0 },
   { id: "C", role: "user" as const, text: "Afterward I felt proud. I underestimated myself.", photoCount: 1 },
 ];
-const draftIn = Draft.buildDraftInput({ experienceDate: "2026-09-12", responseStyle: "briefDirect", messages: msgs });
+const draftIn = Draft.buildDraftInput({ experienceDate: "2026-09-12", responseStyle: "briefDirect", messages: msgs, existingTags: ["school", "travel"] });
 const goodDraft = {
   status: "ok" as const, title: " A Day I Surprised Myself ", body: "I felt nervous before my presentation…",
-  emotions: ["proud", "anxious", "proud"] as any, lifeAreas: ["personalGrowth", "schoolCareer"] as any, evidenceMessageIds: ["m1", "m3"],
+  emotions: ["proud", "anxious", "proud"] as any, tags: ["#School", "Public Speaking!", "school", "growth", "x-"], evidenceMessageIds: ["m1", "m3"],
 };
 
 test("draft input aliases IDs and wraps the conversation as data", () => {
   assert.match(draftIn.text, /<conversation>/);
   assert.ok(!draftIn.text.includes('"A"'));
   assert.match(draftIn.text, /"id":"m3".*"photos":1/);
+  assert.match(draftIn.text, /<existing_tags>school, travel<\/existing_tags>/);
 });
 
 test("valid draft is normalized and evidence mapped to real IDs", () => {
   const r = Draft.validateDraft(goodDraft, draftIn.userAliases);
   assert.equal(r.suggestion.title, "A Day I Surprised Myself");
   assert.deepEqual(r.suggestion.emotions, ["proud", "anxious"]);
-  assert.deepEqual(r.suggestion.lifeAreas, ["schoolCareer", "personalGrowth"]);
+  assert.deepEqual(r.suggestion.tags, ["school", "public-speaking", "growth"]); // normalized, deduped, capped at 3
   assert.deepEqual(r.evidenceMessageIds, ["A", "C"]);
 });
 
@@ -66,29 +67,26 @@ test("draft rejections", () => {
 
 // ── Insights ──
 const zero = (keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, 0])) as any;
-const counts = (n: number, areas: Record<string, number>) =>
-  ({ sourceRevision: 1, savedMemoryCount: n, emotions: zero(EMOTIONS), lifeAreas: { ...zero(LIFE_AREAS), ...areas } });
-const mem = (id: string, lifeAreas: any[]) => ({ id, experienceDate: "2026-09-01", title: "t", body: "b", emotions: ["calm" as const], lifeAreas });
-const curMems = [mem("x1", ["schoolCareer"]), mem("x2", ["schoolCareer", "family"]), mem("x3", ["family"])];
-const prevMems = [mem("y1", ["family"]), mem("y2", ["family"]), mem("y3", ["experiences"])];
+const counts = (n: number, tags: Record<string, number>) =>
+  ({ sourceRevision: 1, savedMemoryCount: n, emotions: zero(EMOTIONS), tags });
+const mem = (id: string, tags: string[]) => ({ id, experienceDate: "2026-09-01", title: "t", body: "b", emotions: ["calm" as const], tags });
+const curMems = [mem("x1", ["school"]), mem("x2", ["school", "family"]), mem("x3", ["family"])];
+const prevMems = [mem("y1", ["family"]), mem("y2", ["family"]), mem("y3", ["travel"])];
 
 const withPrev = Ins.buildInsightsInput({
-  month: "2026-09", counts: counts(3, { schoolCareer: 2, family: 2 }), memories: curMems,
-  previous: { counts: counts(3, { family: 2, experiences: 1 }), memories: prevMems },
+  month: "2026-09", counts: counts(3, { school: 2, family: 2 }), memories: curMems,
+  previous: { counts: counts(3, { family: 2, travel: 1 }), memories: prevMems },
 });
 const goodIns = {
   summaryTitle: "A busy month", summaryBody: "You kept three memories.",
   emotionalSummary: { text: "Calm appeared often.", evidenceMemoryIds: ["r1", "r3"] },
   comparison: { text: "Family featured in both months.", evidenceMemoryIds: ["r3", "p1"] },
-  areaSummaries: [
-    { lifeArea: "schoolCareer" as const, text: "Projects.", evidenceMemoryIds: ["r1", "r2"] },
-    { lifeArea: "family" as const, text: "Dinners.", evidenceMemoryIds: ["r2", "r3"] },
-  ],
 };
 
 test("insights input: comparison allowed only with ≥3 memories in both months", () => {
   assert.equal(withPrev.ctx.comparisonAllowed, true);
   assert.match(withPrev.text, /<memories month="previous">/);
+  assert.match(withPrev.text, /"tags":\{"school":2,"family":2\}/);
   const sparse = Ins.buildInsightsInput({ month: "2026-09", counts: counts(2, { family: 2 }), memories: curMems.slice(0, 2), previous: { counts: counts(3, {}), memories: prevMems } });
   assert.equal(sparse.ctx.comparisonAllowed, false);
   assert.doesNotMatch(sparse.text, /month="previous"/);
@@ -97,15 +95,12 @@ test("insights input: comparison allowed only with ≥3 memories in both months"
 test("valid insights map aliases back to memory IDs", () => {
   const n = Ins.validateInsights(goodIns, withPrev.ctx);
   assert.deepEqual(n.comparison!.evidenceMemoryIds, ["x3", "y1"]);
-  assert.deepEqual(n.areaSummaries.family!.evidenceMemoryIds, ["x2", "x3"]);
+  assert.deepEqual(n.emotionalSummary.evidenceMemoryIds, ["x1", "x3"]);
 });
 
 test("insights rejections", () => {
   const v = (o: object, ctx = withPrev.ctx) => () => Ins.validateInsights({ ...goodIns, ...o } as any, ctx);
   assert.throws(v({ emotionalSummary: { text: "x", evidenceMemoryIds: ["p1"] } }), fails("aiInvalidOutput", "emotionalSummary.unknownEvidence"));
-  assert.throws(v({ areaSummaries: [goodIns.areaSummaries[0]] }), fails("aiInvalidOutput", "missingArea.family"));
-  assert.throws(v({ areaSummaries: [...goodIns.areaSummaries, { lifeArea: "experiences", text: "x", evidenceMemoryIds: ["r1"] }] }), fails("aiInvalidOutput", "areaWithoutMemories"));
-  assert.throws(v({ areaSummaries: [{ ...goodIns.areaSummaries[0], evidenceMemoryIds: ["r3"] }, goodIns.areaSummaries[1]] }), fails("aiInvalidOutput", "area.schoolCareer.unknownEvidence")); // r3 not in schoolCareer
   assert.throws(v({ comparison: goodIns.comparison }, { ...withPrev.ctx, comparisonAllowed: false }), fails("aiInvalidOutput", "comparisonNotAllowed"));
   assert.throws(v({ summaryTitle: "" }), fails("aiInvalidOutput", "summaryTitle"));
 });

@@ -20,6 +20,7 @@ import { derivedId } from "../lib/idempotency.ts";
 import type { DocData } from "../lib/store.ts";
 import { photoDataUrls } from "../lib/photos.ts";
 import { STORAGE_LIMITS } from "../contracts/storage.ts";
+import { tagUsage } from "../contracts/tags.ts";
 
 /** Item 21: below this much user text (letters/digits) there is nothing to remember. */
 const MIN_USER_CHARS = 20;
@@ -37,7 +38,7 @@ export function draftHasEdits(d: DocData): boolean {
   const s = d.aiSuggestion as DocData | null;
   if (!s) return false;
   const j = JSON.stringify;
-  return d.title !== s.title || d.body !== s.body || j(d.emotions) !== j(s.emotions) || j(d.lifeAreas) !== j(s.lifeAreas);
+  return d.title !== s.title || d.body !== s.body || j(d.emotions) !== j(s.emotions) || j(d.tags ?? []) !== j(s.tags ?? []);
 }
 
 export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid, request, store, now, op, photos }) => {
@@ -95,7 +96,10 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
   const imageDataUrls = [...imageMap.values()];
 
   const config = modelConfig("memoryDraft");
-  const input = buildDraftInput({ experienceDate: setup.experienceDate, responseStyle: setup.responseStyle, messages });
+  // The user's existing tags, so the model reuses them (#travel rather than a new #trip).
+  const tagRows = await store.list(paths.memories(uid), { where: [["status", "saved"]], select: ["tags"] });
+  const existingTags = tagUsage(tagRows.map((r) => r.data.tags as string[] | undefined)).map(([t]) => t);
+  const input = buildDraftInput({ experienceDate: setup.experienceDate, responseStyle: setup.responseStyle, messages, existingTags });
   const out = await callStructured({
     config, instructions: MEMORY_DRAFT_INSTRUCTIONS, inputText: input.text, imageDataUrls,
     schemaName: MEMORY_DRAFT_SCHEMA_NAME, schema: MEMORY_DRAFT_JSON_SCHEMA,
@@ -128,7 +132,7 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
       experienceDate: setup.experienceDate,
       experienceMonth: monthOf(setup.experienceDate),
       emotions: suggestion.emotions,
-      lifeAreas: suggestion.lifeAreas,
+      tags: suggestion.tags,
       photoIds: draftPhotoIds,
       isFavorite: false,
       revision: 1,

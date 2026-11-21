@@ -11,18 +11,17 @@
  *
  * All bumps happen inside the same Firestore transaction as the write that causes them.
  */
-import { EMOTIONS, LIFE_AREAS, type Emotion, type LifeArea, type MemoryStatus } from "./enums.ts";
+import { EMOTIONS, type Emotion, type MemoryStatus } from "./enums.ts";
 import { monthOf, monthsToInvalidate, previousMonth, type CalendarDateString, type MonthKey } from "./dates.ts";
 
 // ── Canonical list order ──────────────────────────────────────────────────────
 
-/** De-duplicate and sort by enum order. Backend stores emotions/lifeAreas ONLY in this form. */
+/** De-duplicate and sort by enum order. Backend stores emotions ONLY in this form (tags: canonicalTags in tags.ts). */
 export function canonicalize<T extends string>(values: readonly T[], order: readonly T[]): T[] {
   const set = new Set(values);
   return order.filter((v) => set.has(v));
 }
 export const canonicalEmotions = (v: readonly Emotion[]) => canonicalize(v, EMOTIONS);
-export const canonicalLifeAreas = (v: readonly LifeArea[]) => canonicalize(v, LIFE_AREAS);
 
 // ── 1. Message revision ───────────────────────────────────────────────────────
 
@@ -39,14 +38,14 @@ export interface MemorySnapshot {
   title: string;
   body: string;
   emotions: Emotion[]; // canonical order
-  lifeAreas: LifeArea[]; // canonical order
+  tags: string[]; // order is user-meaningful
   experienceDate: CalendarDateString;
   photoIds: string[]; // order is user-meaningful
   isFavorite: boolean;
 }
 
 /** Fields that feed Insights. Photos and favorite do NOT (V1 Insights is text-only). */
-export const EVIDENCE_FIELDS = ["title", "body", "emotions", "lifeAreas", "experienceDate"] as const;
+export const EVIDENCE_FIELDS = ["title", "body", "emotions", "tags", "experienceDate"] as const;
 /** Fields that bump memories.revision. Everything user-editable except isFavorite. */
 export const REVISIONED_FIELDS = [...EVIDENCE_FIELDS, "photoIds", "status"] as const;
 

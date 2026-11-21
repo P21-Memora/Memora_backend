@@ -12,11 +12,12 @@
  */
 import { z } from "zod";
 import {
-  AGE_RANGES, CALLABLE_NAMES, EMOTIONS, GENDERS, GOALS, INSIGHTS_STATUSES, LIFE_AREAS, MAX_GOALS,
+  AGE_RANGES, CALLABLE_NAMES, EMOTIONS, GENDERS, GOALS, INSIGHTS_STATUSES, MAX_GOALS,
   RELATIONSHIP_STATUSES, RESPONSE_STYLES, SITUATIONS, type CallableName,
 } from "./enums.ts";
 import { isValidCalendarDate, isValidMonthKey, isValidTimeZone } from "./dates.ts";
 import { PHOTO_ID_RE, STORAGE_LIMITS } from "./storage.ts";
+import { TAG_LIMITS, TAG_RE } from "./tags.ts";
 
 export const TEXT_LIMITS = {
   messageMaxChars: 4000,
@@ -60,7 +61,8 @@ export const MemoryPatch = z.strictObject({
   body: trimmed(TEXT_LIMITS.memoryBodyMaxChars).optional(),
   experienceDate: calendarDate.optional(),
   emotions: uniqueList(EMOTIONS).optional(),
-  lifeAreas: uniqueList(LIFE_AREAS).optional(),
+  tags: z.array(z.string().max(TAG_LIMITS.maxTagChars).regex(TAG_RE)).max(TAG_LIMITS.maxTagsPerMemory)
+    .refine((a) => new Set(a).size === a.length, "duplicate values").optional(),
   photoIds: photoIds(STORAGE_LIMITS.maxPhotosPerMemory).optional(),
 }).refine((p) => Object.keys(p).length > 0, "empty patch");
 

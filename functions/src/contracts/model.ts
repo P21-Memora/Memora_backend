@@ -10,7 +10,7 @@
  * the Swift structs must use the same property names.
  */
 import type {
-  AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsStatus, LifeArea,
+  AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsStatus,
   MemoryStatus, MessageRole, OnboardingState, OperationStatus, OperationType, RelationshipStatus,
   ResponseStyle, Situation,
 } from "./enums.ts";
@@ -152,9 +152,9 @@ export interface MemoryAISuggestion {
   title: string;
   body: string;
   emotions: Emotion[];
-  lifeAreas: LifeArea[];
+  tags: string[]; // contracts/tags.ts form
 }
-export const MEMORY_AI_SUGGESTION_FIELDS = ["title", "body", "emotions", "lifeAreas"] as const;
+export const MEMORY_AI_SUGGESTION_FIELDS = ["title", "body", "emotions", "tags"] as const;
 const _as: Exact<MemoryAISuggestion, typeof MEMORY_AI_SUGGESTION_FIELDS> = MEMORY_AI_SUGGESTION_FIELDS;
 
 export interface GenerationInfo {
@@ -177,7 +177,7 @@ export interface MemoryDoc {
   experienceDate: CalendarDateString;
   experienceMonth: MonthKey; // derived: experienceDate.slice(0, 7)
   emotions: Emotion[]; // canonical order
-  lifeAreas: LifeArea[]; // canonical order
+  tags: string[]; // canonicalTags form (contracts/tags.ts), user order, ≤ 5
   photoIds: string[];
   isFavorite: boolean;
   revision: number; // 05-revisions.md
@@ -192,7 +192,7 @@ export interface MemoryDoc {
 }
 export const MEMORY_FIELDS = [
   "schemaVersion", "status", "title", "body", "experienceDate", "experienceMonth", "emotions",
-  "lifeAreas", "photoIds", "isFavorite", "revision", "sourceConversationId",
+  "tags", "photoIds", "isFavorite", "revision", "sourceConversationId",
   "sourceMessageRevision", "replacesMemoryId", "aiSuggestion", "generation", "savedAt",
   "createdAt", "updatedAt",
 ] as const;
@@ -200,14 +200,14 @@ const _mm: Exact<MemoryDoc, typeof MEMORY_FIELDS> = MEMORY_FIELDS;
 
 // ── users/{uid}/monthlyInsights/{YYYY-MM} ─────────────────────────────────────
 
-/** Computed in code, never by AI. Keys are Emotion / LifeArea raw values; zero counts included. */
+/** Computed in code, never by AI. `emotions` keys are Emotion raw values (zeros included); `tags` lists only used tags. */
 export interface InsightsCounts {
   sourceRevision: number; // evidenceRevision these counts were computed from
   savedMemoryCount: number;
   emotions: Record<Emotion, number>;
-  lifeAreas: Record<LifeArea, number>;
+  tags: Record<string, number>;
 }
-export const INSIGHTS_COUNTS_FIELDS = ["sourceRevision", "savedMemoryCount", "emotions", "lifeAreas"] as const;
+export const INSIGHTS_COUNTS_FIELDS = ["sourceRevision", "savedMemoryCount", "emotions", "tags"] as const;
 const _ic: Exact<InsightsCounts, typeof INSIGHTS_COUNTS_FIELDS> = INSIGHTS_COUNTS_FIELDS;
 
 /** AI narrative (refined in item 8). Cleared as a whole by setting it to null. */
@@ -216,10 +216,9 @@ export interface InsightsNarrative {
   summaryBody: string;
   emotionalSummary: EvidencedText;
   comparison: EvidencedText | null; // null when either month has < 3 saved memories
-  areaSummaries: Partial<Record<LifeArea, EvidencedText>>; // only areas with ≥ 1 memory
 }
 export const INSIGHTS_NARRATIVE_FIELDS = [
-  "summaryTitle", "summaryBody", "emotionalSummary", "comparison", "areaSummaries",
+  "summaryTitle", "summaryBody", "emotionalSummary", "comparison",
 ] as const;
 const _in: Exact<InsightsNarrative, typeof INSIGHTS_NARRATIVE_FIELDS> = INSIGHTS_NARRATIVE_FIELDS;
 

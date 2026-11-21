@@ -32,7 +32,7 @@ export const saveMemory: Handler<"saveMemory"> = async ({ uid, request, store, n
     const streak = streakUpdate(profile, t);
     const content: DocData = {
       title: draft.title, body: draft.body, experienceDate: draft.experienceDate,
-      experienceMonth: draft.experienceMonth, emotions: draft.emotions, lifeAreas: draft.lifeAreas,
+      experienceMonth: draft.experienceMonth, emotions: draft.emotions, tags: (draft.tags as string[]) ?? [],
       photoIds: draft.photoIds, sourceMessageRevision: draft.sourceMessageRevision,
       aiSuggestion: draft.aiSuggestion, generation: draft.generation,
     };

@@ -4,7 +4,8 @@
  */
 import { FALLBACK_TIMEZONE, monthOf, validateExperienceDate } from "../contracts/dates.ts";
 import { paths } from "../contracts/model.ts";
-import { canonicalEmotions, canonicalLifeAreas } from "../contracts/revisions.ts";
+import { canonicalEmotions } from "../contracts/revisions.ts";
+import { canonicalTags } from "../contracts/tags.ts";
 import type { Handler } from "../handle.ts";
 import { MemoraFailure } from "../lib/failure.ts";
 import { prepareEffects, snapshotOf, writeEffects } from "../lib/memoryWrites.ts";
@@ -36,7 +37,7 @@ export const updateMemory: Handler<"updateMemory"> = async ({ uid, request, stor
     if (p.title !== undefined) patch.title = p.title;
     if (p.body !== undefined) patch.body = p.body;
     if (p.emotions !== undefined) patch.emotions = canonicalEmotions(p.emotions);
-    if (p.lifeAreas !== undefined) patch.lifeAreas = canonicalLifeAreas(p.lifeAreas);
+    if (p.tags !== undefined) patch.tags = canonicalTags(p.tags);
     if (p.experienceDate !== undefined) {
       const tz = typeof profile?.timezone === "string" ? profile.timezone : FALLBACK_TIMEZONE;
       const d = validateExperienceDate(p.experienceDate, now(), tz);

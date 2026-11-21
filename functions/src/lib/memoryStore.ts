@@ -43,6 +43,7 @@ export class MemoryStore implements TxStore {
       rows.sort((a, b) => (val(a.data[k]) < val(b.data[k]) ? -sign : val(a.data[k]) > val(b.data[k]) ? sign : 0));
     }
     if (o.limit) rows = rows.slice(0, o.limit);
+    if (o.select) rows = rows.map((r) => ({ id: r.id, data: Object.fromEntries(o.select!.filter((f) => f in r.data).map((f) => [f, r.data[f]])) }));
     return rows;
   }
 

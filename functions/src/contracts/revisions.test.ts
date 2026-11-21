@@ -4,7 +4,7 @@ import * as R from "./revisions.ts";
 import type { MemorySnapshot } from "./revisions.ts";
 
 const base: MemorySnapshot = {
-  status: "saved", title: "T", body: "B", emotions: ["proud", "anxious"], lifeAreas: ["schoolCareer"],
+  status: "saved", title: "T", body: "B", emotions: ["proud", "anxious"], tags: ["career"],
   experienceDate: "2026-09-12", photoIds: [], isFavorite: false,
 };
 const draft: MemorySnapshot = { ...base, status: "draft" };
@@ -12,7 +12,6 @@ const none = { bumpEvidenceMonths: [], clearNarrativeMonths: [] };
 
 test("canonicalize dedupes and uses enum order", () => {
   assert.deepEqual(R.canonicalEmotions(["anxious", "proud", "anxious"]), ["proud", "anxious"]);
-  assert.deepEqual(R.canonicalLifeAreas(["experiences", "family"]), ["family", "experiences"]);
 });
 
 test("draft staleness", () => {
@@ -41,7 +40,7 @@ test("photo edit bumps memory revision only", () => {
 });
 
 test("classification edit on saved memory → M, M+1", () => {
-  const r = R.revisionEffects(base, { ...base, lifeAreas: ["schoolCareer", "personalGrowth"] });
+  const r = R.revisionEffects(base, { ...base, tags: ["career", "growth"] });
   assert.deepEqual(r.bumpEvidenceMonths, ["2026-09"]);
   assert.deepEqual(r.clearNarrativeMonths, ["2026-09", "2026-10"]);
 });

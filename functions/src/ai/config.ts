@@ -8,14 +8,14 @@
  */
 export const PROMPT_VERSIONS = {
   chat: "chat@1",
-  memoryDraft: "memoryDraft@1",
-  monthlyInsights: "monthlyInsights@1",
+  memoryDraft: "memoryDraft@2",
+  monthlyInsights: "monthlyInsights@2",
 } as const;
 
 /** Output schema versions (stored as memories.generation.schemaVersion). */
 export const SCHEMA_VERSIONS = {
-  memoryDraft: "memoryDraft.v1",
-  monthlyInsights: "monthlyInsights.v1",
+  memoryDraft: "memoryDraft.v2",
+  monthlyInsights: "monthlyInsights.v2",
 } as const;
 
 export type Workflow = keyof typeof PROMPT_VERSIONS;

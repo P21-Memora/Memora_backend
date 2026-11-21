@@ -5,11 +5,11 @@
  * Counts are computed in code and passed IN; the model writes narrative only.
  */
 import { z } from "zod";
-import { LIFE_AREAS, type Emotion, type LifeArea } from "../contracts/enums.ts";
+import type { Emotion } from "../contracts/enums.ts";
 import type { EvidencedText, InsightsCounts, InsightsNarrative } from "../contracts/model.ts";
 import { MemoraFailure } from "../lib/failure.ts";
 import { AliasMap } from "./aliases.ts";
-import { arr, nullable, obj, str, strEnum, type JsonSchema } from "./strictSchema.ts";
+import { arr, nullable, obj, str, type JsonSchema } from "./strictSchema.ts";
 
 export const INSIGHTS_LIMITS = {
   /** Both months need at least this many saved memories for a comparison. */
@@ -35,11 +35,6 @@ export const INSIGHTS_JSON_SCHEMA: JsonSchema = obj({
   summaryBody: str("2–4 sentences describing what the kept memories were about."),
   emotionalSummary: evidenced("2–3 sentences on the emotions present, including mixed or difficult ones."),
   comparison: nullable(evidenced("1–2 sentences comparing with the previous month's kept memories. Must be null when comparison.allowed is false.")),
-  areaSummaries: arr(obj({
-    lifeArea: strEnum(LIFE_AREAS),
-    text: str("1–2 sentences: what the user talked about in this area and how it felt."),
-    evidenceMemoryIds: arr(str(), "IDs of memories in this life area."),
-  }), "Exactly one entry for every life area whose count is above zero, and none for the others."),
 });
 
 const EvidencedOut = z.strictObject({ text: z.string(), evidenceMemoryIds: z.array(z.string()) });
@@ -48,11 +43,6 @@ export const InsightsOutput = z.strictObject({
   summaryBody: z.string(),
   emotionalSummary: EvidencedOut,
   comparison: EvidencedOut.nullable(),
-  areaSummaries: z.array(z.strictObject({
-    lifeArea: z.enum(LIFE_AREAS),
-    text: z.string(),
-    evidenceMemoryIds: z.array(z.string()),
-  })),
 });
 export type InsightsOutput = z.infer<typeof InsightsOutput>;
 
@@ -64,7 +54,7 @@ Describe only what is in the memories provided. The counts are computed by the a
 
 Write in the second person ("you"), warm and concise.
 
-Every text must cite the memories it is based on using their IDs exactly as given (r… for this month, p… for the previous month). Area summaries may only cite memories tagged with that life area. Only the comparison may cite previous-month memories. Never invent IDs.
+Every text must cite the memories it is based on using their IDs exactly as given (r… for this month, p… for the previous month). Only the comparison may cite previous-month memories. Never invent IDs.
 
 If comparison.allowed is false, comparison must be null. If true, compare the two months' kept memories qualitatively, or return null if there is nothing meaningful to say.
 
@@ -76,15 +66,12 @@ export interface InsightsInputMemory {
   title: string;
   body: string;
   emotions: Emotion[];
-  lifeAreas: LifeArea[];
+  tags: string[];
 }
 
 export interface InsightsContext {
   current: AliasMap;
   previous: AliasMap;
-  /** alias → life areas of that current-month memory */
-  areasByAlias: Map<string, Set<LifeArea>>;
-  areasWithMemories: Set<LifeArea>;
   comparisonAllowed: boolean;
 }
 
@@ -104,23 +91,23 @@ export function buildInsightsInput(params: {
     params.previous.counts.savedMemoryCount >= INSIGHTS_LIMITS.minMemoriesForComparison;
 
   const row = (m: InsightsInputMemory, map: AliasMap) => JSON.stringify({
-    id: map.alias(m.id), date: m.experienceDate, title: m.title, body: m.body, emotions: m.emotions, lifeAreas: m.lifeAreas,
+    id: map.alias(m.id), date: m.experienceDate, title: m.title, body: m.body, emotions: m.emotions, tags: m.tags,
   });
   const nonZero = (rec: Record<string, number>) => Object.fromEntries(Object.entries(rec).filter(([, n]) => n > 0));
+  /** Most-used tags only, so a long tail doesn't crowd the prompt. */
+  const topTags = (rec: Record<string, number>) => Object.fromEntries(Object.entries(rec).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 15));
   const text = [
     `Month: ${params.month}`,
-    `Counts (kept memories): ${JSON.stringify({ total: params.counts.savedMemoryCount, emotions: nonZero(params.counts.emotions), lifeAreas: nonZero(params.counts.lifeAreas) })}`,
+    `Counts (kept memories): ${JSON.stringify({ total: params.counts.savedMemoryCount, emotions: nonZero(params.counts.emotions), tags: topTags(params.counts.tags ?? {}) })}`,
     `comparison.allowed: ${comparisonAllowed}`,
     `<memories month="current">`, ...cur.map((m) => row(m, current)), `</memories>`,
     ...(comparisonAllowed && params.previous
-      ? [`Previous month counts: ${JSON.stringify({ total: params.previous.counts.savedMemoryCount, emotions: nonZero(params.previous.counts.emotions), lifeAreas: nonZero(params.previous.counts.lifeAreas) })}`,
+      ? [`Previous month counts: ${JSON.stringify({ total: params.previous.counts.savedMemoryCount, emotions: nonZero(params.previous.counts.emotions), tags: topTags(params.previous.counts.tags ?? {}) })}`,
          `<memories month="previous">`, ...prev.map((m) => row(m, previous)), `</memories>`]
       : []),
   ].join("\n");
 
-  const areasByAlias = new Map(cur.map((m) => [current.alias(m.id), new Set(m.lifeAreas)]));
-  const areasWithMemories = new Set(LIFE_AREAS.filter((a) => params.counts.lifeAreas[a] > 0));
-  return { text, ctx: { current, previous: comparisonAllowed ? previous : new AliasMap("p", []), areasByAlias, areasWithMemories, comparisonAllowed } };
+  return { text, ctx: { current, previous: comparisonAllowed ? previous : new AliasMap("p", []), comparisonAllowed } };
 }
 
 // ── Validation ────────────────────────────────────────────────────────────────
@@ -141,7 +128,7 @@ function text(s: string, max: number, where: string): string {
   return t;
 }
 
-/** Checks lengths, area coverage and evidence; returns the narrative with real memory IDs. */
+/** Checks lengths and evidence; returns the narrative with real memory IDs. */
 export function validateInsights(out: InsightsOutput, ctx: InsightsContext): InsightsNarrative {
   const L = INSIGHTS_LIMITS;
   const cur = (a: string) => ctx.current.resolve(a);
@@ -161,23 +148,10 @@ export function validateInsights(out: InsightsOutput, ctx: InsightsContext): Ins
     };
   }
 
-  const areaSummaries: Partial<Record<LifeArea, EvidencedText>> = {};
-  for (const s of out.areaSummaries) {
-    if (areaSummaries[s.lifeArea]) throw invalid("duplicateArea");
-    if (!ctx.areasWithMemories.has(s.lifeArea)) throw invalid("areaWithoutMemories");
-    const inArea = (a: string) => (ctx.areasByAlias.get(a.trim())?.has(s.lifeArea) ? cur(a.trim()) : undefined);
-    areaSummaries[s.lifeArea] = {
-      text: text(s.text, L.sectionMaxChars, `area.${s.lifeArea}`),
-      evidenceMemoryIds: resolveEvidence(s.evidenceMemoryIds, inArea, `area.${s.lifeArea}`),
-    };
-  }
-  for (const a of ctx.areasWithMemories) if (!areaSummaries[a]) throw invalid(`missingArea.${a}`);
-
   return {
     summaryTitle: text(out.summaryTitle, L.summaryTitleMaxChars, "summaryTitle"),
     summaryBody: text(out.summaryBody, L.summaryBodyMaxChars, "summaryBody"),
     emotionalSummary,
     comparison,
-    areaSummaries,
   };
 }

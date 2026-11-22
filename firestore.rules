@@ -36,6 +36,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /periodInsights/{periodId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+
       match /operations/{requestId} {
         allow read, write: if false;
       }

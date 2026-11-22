@@ -74,7 +74,7 @@ const curMems = [mem("x1", ["school"]), mem("x2", ["school", "family"]), mem("x3
 const prevMems = [mem("y1", ["family"]), mem("y2", ["family"]), mem("y3", ["travel"])];
 
 const withPrev = Ins.buildInsightsInput({
-  month: "2026-09", counts: counts(3, { school: 2, family: 2 }), memories: curMems,
+  period: "Month: 2026-09", counts: counts(3, { school: 2, family: 2 }), memories: curMems,
   previous: { counts: counts(3, { family: 2, travel: 1 }), memories: prevMems },
 });
 const goodIns = {
@@ -87,7 +87,7 @@ test("insights input: comparison allowed only with ≥3 memories in both months"
   assert.equal(withPrev.ctx.comparisonAllowed, true);
   assert.match(withPrev.text, /<memories month="previous">/);
   assert.match(withPrev.text, /"tags":\{"school":2,"family":2\}/);
-  const sparse = Ins.buildInsightsInput({ month: "2026-09", counts: counts(2, { family: 2 }), memories: curMems.slice(0, 2), previous: { counts: counts(3, {}), memories: prevMems } });
+  const sparse = Ins.buildInsightsInput({ period: "Month: 2026-09", counts: counts(2, { family: 2 }), memories: curMems.slice(0, 2), previous: { counts: counts(3, {}), memories: prevMems } });
   assert.equal(sparse.ctx.comparisonAllowed, false);
   assert.doesNotMatch(sparse.text, /month="previous"/);
 });

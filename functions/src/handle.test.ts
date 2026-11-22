@@ -47,7 +47,7 @@ test("a response that breaks the contract never leaves the server", async () => 
 
 test("placeholders fail with internal/notImplemented", async () => {
   await assert.rejects(handleCall("setFavorite", { operationType: null }, deps(), { uid: "u1", data: { memoryId: "m1", isFavorite: true } }, notImplemented()), fails("internal", "notImplemented"));
-  assert.equal(entry.CALLABLE_NAMES.length, 11);
+  assert.equal(entry.CALLABLE_NAMES.length, 12);
 });
 
 test("index.ts exports exactly the callable names in the contract", async () => {

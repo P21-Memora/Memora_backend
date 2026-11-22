@@ -35,7 +35,13 @@ export class MemoryStore implements TxStore {
     let rows = [...this.docs.entries()]
       .filter(([p]) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"))
       .map(([p, d]) => ({ id: p.slice(prefix.length), data: structuredClone(d) }))
-      .filter((r) => (o.where ?? []).every(([f, v]) => r.data[f] === v));
+      .filter((r) => (o.where ?? []).every(([f, v]) => r.data[f] === v))
+      .filter((r) => {
+        if (!o.range) return true;
+        const [f, { gte, lte }] = o.range;
+        const v = r.data[f] as string;
+        return (gte === undefined || v >= gte) && (lte === undefined || v <= lte);
+      });
     if (o.orderBy) {
       const k = o.orderBy;
       const sign = o.direction === "desc" ? -1 : 1;

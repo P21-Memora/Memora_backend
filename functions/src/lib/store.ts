@@ -23,6 +23,8 @@ export interface ListOptions {
   orderBy?: string;
   direction?: "asc" | "desc";
   limit?: number;
+  /** Inclusive range on one field, e.g. ["experienceDate", { gte: "2026-01-01", lte: "2026-12-31" }]. */
+  range?: [string, { gte?: string; lte?: string }];
   /** Only these fields (projection); omit for whole documents. */
   select?: string[];
 }
@@ -63,6 +65,11 @@ export function firestoreStore(db: Firestore): TxStore {
     list: async (collectionPath, o = {}) => {
       let q: FirebaseFirestore.Query = db.collection(collectionPath);
       for (const [f, v] of o.where ?? []) q = q.where(f, "==", v);
+      if (o.range) {
+        const [f, { gte, lte }] = o.range;
+        if (gte !== undefined) q = q.where(f, ">=", gte);
+        if (lte !== undefined) q = q.where(f, "<=", lte);
+      }
       if (o.orderBy) q = q.orderBy(o.orderBy, o.direction ?? "asc");
       if (o.limit) q = q.limit(o.limit);
       if (o.select) q = q.select(...o.select);

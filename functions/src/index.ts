@@ -10,6 +10,7 @@ import { generateMemoryDraft as generateMemoryDraftHandler } from "./handlers/ge
 import { saveMemory as saveMemoryHandler } from "./handlers/saveMemory.ts";
 import { updateMemory as updateMemoryHandler } from "./handlers/updateMemory.ts";
 import { getMonthlyInsights as getMonthlyInsightsHandler } from "./handlers/getMonthlyInsights.ts";
+import { getPeriodInsights as getPeriodInsightsHandler } from "./handlers/getPeriodInsights.ts";
 import { deleteMemory as deleteMemoryHandler, setFavorite as setFavoriteHandler } from "./handlers/archive.ts";
 import { completeOnboarding as completeOnboardingHandler, updateProfile as updateProfileHandler } from "./handlers/profile.ts";
 
@@ -35,6 +36,8 @@ export const deleteMemory = callable("deleteMemory", { operationType: "deleteMem
 // F. Insights (item 40)
 export const getMonthlyInsights = callable("getMonthlyInsights",
   { operationType: "generateMonthlyInsights", timeoutSeconds: TIMEOUT_SECONDS.insights, usesOpenAI: true }, getMonthlyInsightsHandler);
+export const getPeriodInsights = callable("getPeriodInsights",
+  { operationType: "generatePeriodInsights", timeoutSeconds: TIMEOUT_SECONDS.insights, usesOpenAI: true }, getPeriodInsightsHandler);
 
 // G. Account (item 53)
 // No operation record: it would be deleted with the account; every step is idempotent instead.

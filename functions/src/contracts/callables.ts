@@ -12,12 +12,13 @@
  */
 import { z } from "zod";
 import {
-  AGE_RANGES, CALLABLE_NAMES, EMOTIONS, GENDERS, GOALS, INSIGHTS_STATUSES, MAX_GOALS,
+  AGE_RANGES, CALLABLE_NAMES, EMOTIONS, GENDERS, GOALS, INSIGHTS_PERIOD_KINDS, INSIGHTS_STATUSES, MAX_GOALS,
   RELATIONSHIP_STATUSES, RESPONSE_STYLES, SITUATIONS, type CallableName,
 } from "./enums.ts";
 import { isValidCalendarDate, isValidMonthKey, isValidTimeZone } from "./dates.ts";
 import { PHOTO_ID_RE, STORAGE_LIMITS } from "./storage.ts";
 import { TAG_LIMITS, TAG_RE } from "./tags.ts";
+import { isValidPeriodStart } from "./periods.ts";
 
 export const TEXT_LIMITS = {
   messageMaxChars: 4000,
@@ -171,6 +172,21 @@ export const GetMonthlyInsightsResponse = z.strictObject({
   evidenceRevision: z.number().int().min(0),
 });
 
+/**
+ * Week / year / all-time Insights (contracts/periods.ts). week: start = first day of the week;
+ * year: start = YYYY-01-01; all: start = null. Same flow as getMonthlyInsights; read periodInsights/{id}.
+ */
+export const GetPeriodInsightsRequest = z.strictObject({
+  requestId,
+  kind: z.enum(INSIGHTS_PERIOD_KINDS),
+  start: calendarDate.nullable(),
+}).refine((r) => isValidPeriodStart(r.kind, r.start), { message: "start doesn't fit kind", path: ["start"] });
+export const GetPeriodInsightsResponse = z.strictObject({
+  kind: z.enum(INSIGHTS_PERIOD_KINDS),
+  start: calendarDate.nullable(),
+  generationStatus: z.enum(INSIGHTS_STATUSES),
+});
+
 // ── G. Account ────────────────────────────────────────────────────────────────
 
 export const DeleteAccountDataRequest = z.strictObject({ requestId });
@@ -188,6 +204,7 @@ export const CALLABLES = {
   setFavorite: { request: SetFavoriteRequest, response: SetFavoriteResponse },
   deleteMemory: { request: DeleteMemoryRequest, response: OkResponse },
   getMonthlyInsights: { request: GetMonthlyInsightsRequest, response: GetMonthlyInsightsResponse },
+  getPeriodInsights: { request: GetPeriodInsightsRequest, response: GetPeriodInsightsResponse },
   deleteAccountData: { request: DeleteAccountDataRequest, response: OkResponse },
 } as const satisfies Record<CallableName, { request: z.ZodType; response: z.ZodType }>;
 
@@ -224,6 +241,8 @@ export const SHARED_CALLABLE_TYPES: Record<string, z.ZodType> = {
   DeleteMemoryRequest,
   GetMonthlyInsightsRequest,
   GetMonthlyInsightsResponse,
+  GetPeriodInsightsRequest,
+  GetPeriodInsightsResponse,
   DeleteAccountDataRequest,
 };
 

@@ -47,6 +47,13 @@ async function savedMemoriesOf(store: TxStore, uid: string, month: MonthKey): Pr
 
 const rev = (d: DocData | undefined) => ((d?.evidenceRevision as number) ?? 0);
 
+/** Key-order-insensitive (Firestore doesn't keep map key order). */
+const sorted = (rec: unknown) => JSON.stringify(Object.entries((rec as Record<string, number>) ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+export function sameCounts(stored: DocData, c: InsightsCounts): boolean {
+  return stored.sourceRevision === c.sourceRevision && stored.savedMemoryCount === c.savedMemoryCount
+    && stored.tags !== undefined && sorted(stored.emotions) === sorted(c.emotions) && sorted(stored.tags) === sorted(c.tags);
+}
+
 function emptyDoc(month: MonthKey, t: Date): Write<MonthlyInsightsDoc> {
   return {
     schemaVersion: DATA_SCHEMA_VERSION, month, evidenceRevision: 0, generationStatus: "outdated",
@@ -86,8 +93,8 @@ export const getMonthlyInsights: Handler<"getMonthlyInsights"> = async ({ uid, r
       if (!doc && memories.length === 0) return { kind: "done", status: "ready", evidenceRevision: 0 };
 
       const base: DocData = doc ? {} : { ...emptyDoc(month, t) };
-      const countsStale = !doc?.counts || (doc.counts as DocData).sourceRevision !== evidenceRevision
-        || (doc.counts as DocData).savedMemoryCount !== counts.savedMemoryCount;
+      // Any difference counts — including counts stored in an older shape (e.g. lifeAreas before tags).
+      const countsStale = !doc?.counts || !sameCounts(doc.counts as DocData, counts);
       if (countsStale) base.counts = counts;
 
       const stampValid = doc?.narrative != null && isInsightsCacheValid(
@@ -139,7 +146,7 @@ export const getMonthlyInsights: Handler<"getMonthlyInsights"> = async ({ uid, r
       if (prevMemories.length >= INSIGHTS_LIMITS.minMemoriesForComparison)
         previous = { counts: computeCounts(prevMemories, g.previousRevision), memories: prevMemories };
     }
-    const input = buildInsightsInput({ month, counts: g.counts, memories: g.memories, previous });
+    const input = buildInsightsInput({ period: `Month: ${month}`, counts: g.counts, memories: g.memories, previous });
     const out = await callStructured({
       config, instructions: INSIGHTS_INSTRUCTIONS, inputText: input.text,
       schemaName: INSIGHTS_SCHEMA_NAME, schema: INSIGHTS_JSON_SCHEMA,

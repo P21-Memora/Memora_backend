@@ -45,6 +45,13 @@ test("memory workflow", () => {
 test("insights", () => {
   ok(C.GetMonthlyInsightsRequest, { requestId: rid, month: "2026-09" });
   bad(C.GetMonthlyInsightsRequest, { requestId: rid, month: "2026-9" });
+  ok(C.GetPeriodInsightsRequest, { requestId: rid, kind: "week", start: "2026-11-16" });
+  ok(C.GetPeriodInsightsRequest, { requestId: rid, kind: "year", start: "2026-01-01" });
+  ok(C.GetPeriodInsightsRequest, { requestId: rid, kind: "all", start: null });
+  bad(C.GetPeriodInsightsRequest, { requestId: rid, kind: "year", start: "2026-03-01" });
+  bad(C.GetPeriodInsightsRequest, { requestId: rid, kind: "all", start: "2026-01-01" });
+  bad(C.GetPeriodInsightsRequest, { requestId: rid, kind: "week", start: null });
+  bad(C.GetPeriodInsightsRequest, { requestId: rid, kind: "month", start: "2026-11-01" });
 });
 
 test("every error code has a spec; parts are well-formed", () => {

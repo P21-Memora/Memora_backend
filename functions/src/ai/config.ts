@@ -9,13 +9,15 @@
 export const PROMPT_VERSIONS = {
   chat: "chat@1",
   memoryDraft: "memoryDraft@2",
-  monthlyInsights: "monthlyInsights@2",
+  monthlyInsights: "monthlyInsights@3",
+  periodInsights: "periodInsights@1",
 } as const;
 
 /** Output schema versions (stored as memories.generation.schemaVersion). */
 export const SCHEMA_VERSIONS = {
   memoryDraft: "memoryDraft.v2",
-  monthlyInsights: "monthlyInsights.v2",
+  monthlyInsights: "monthlyInsights.v3",
+  periodInsights: "periodInsights.v1",
 } as const;
 
 export type Workflow = keyof typeof PROMPT_VERSIONS;
@@ -29,6 +31,7 @@ const ENV_KEYS: Record<Workflow, string> = {
   chat: "CHAT_MODEL",
   memoryDraft: "MEMORY_MODEL",
   monthlyInsights: "INSIGHTS_MODEL",
+  periodInsights: "INSIGHTS_MODEL",
 };
 
 /** Output-token budgets per call (item 56 adds per-user budgets). */
@@ -36,6 +39,7 @@ export const MAX_OUTPUT_TOKENS: Record<Workflow, number> = {
   chat: 400,
   memoryDraft: 1500,
   monthlyInsights: 2500,
+  periodInsights: 2500,
 };
 
 export function modelConfig(workflow: Workflow, env: Record<string, string | undefined> = process.env): ModelConfig {

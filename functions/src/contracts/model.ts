@@ -10,7 +10,7 @@
  * the Swift structs must use the same property names.
  */
 import type {
-  AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsStatus,
+  AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsPeriodKind, InsightsStatus,
   MemoryStatus, MessageRole, OnboardingState, OperationStatus, OperationType, RelationshipStatus,
   ResponseStyle, Situation,
 } from "./enums.ts";
@@ -34,7 +34,7 @@ type Exact<T, K extends readonly (keyof T)[]> = [Exclude<keyof T, K[number]>] ex
 // ── Paths ─────────────────────────────────────────────────────────────────────
 
 export const FIRESTORE_COLLECTIONS = [
-  "users", "conversations", "messages", "memories", "monthlyInsights", "operations",
+  "users", "conversations", "messages", "memories", "monthlyInsights", "periodInsights", "operations",
 ] as const;
 
 export const paths = {
@@ -47,6 +47,8 @@ export const paths = {
   memory: (uid: string, id: string) => `users/${uid}/memories/${id}`,
   monthlyInsightsCol: (uid: string) => `users/${uid}/monthlyInsights`,
   monthlyInsights: (uid: string, month: MonthKey) => `users/${uid}/monthlyInsights/${month}`,
+  /** id from contracts/periods.ts: week-YYYY-MM-DD, year-YYYY, all */
+  periodInsights: (uid: string, id: string) => `users/${uid}/periodInsights/${id}`,
   operations: (uid: string) => `users/${uid}/operations`, // server-only
   operation: (uid: string, requestId: string) => `users/${uid}/operations/${requestId}`,
 } as const;
@@ -246,6 +248,36 @@ export const MONTHLY_INSIGHTS_FIELDS = [
 ] as const;
 const _mi: Exact<MonthlyInsightsDoc, typeof MONTHLY_INSIGHTS_FIELDS> = MONTHLY_INSIGHTS_FIELDS;
 
+// ── users/{uid}/periodInsights/{week-YYYY-MM-DD | year-YYYY | all} ─────────────
+
+/**
+ * Insights for a week, a year or all time (months use monthlyInsights). No revision counters:
+ * the narrative is stamped with a fingerprint of the memories it was written from, and
+ * getPeriodInsights regenerates when the current fingerprint differs.
+ */
+export interface PeriodInsightsDoc {
+  schemaVersion: number;
+  kind: InsightsPeriodKind;
+  start: CalendarDateString | null; // null for all time
+  end: CalendarDateString | null; // last day; null for all time
+  generationStatus: InsightsStatus;
+  generationLease: Lease | null;
+  // Stamp of the published narrative (null when narrative is null):
+  fingerprint: string | null;
+  promptVersion: string | null;
+  modelId: string | null;
+  generatedAt: Timestamp | null;
+  counts: InsightsCounts | null; // sourceRevision is always 0 here
+  narrative: InsightsNarrative | null;
+  failureCode: string | null;
+  updatedAt: Timestamp;
+}
+export const PERIOD_INSIGHTS_FIELDS = [
+  "schemaVersion", "kind", "start", "end", "generationStatus", "generationLease", "fingerprint",
+  "promptVersion", "modelId", "generatedAt", "counts", "narrative", "failureCode", "updatedAt",
+] as const;
+const _pi: Exact<PeriodInsightsDoc, typeof PERIOD_INSIGHTS_FIELDS> = PERIOD_INSIGHTS_FIELDS;
+
 // ── users/{uid}/operations/{requestId} — SERVER-ONLY (no client read) ─────────
 
 export interface OperationDoc {
@@ -281,4 +313,5 @@ export const SHARED_MODELS = {
   InsightsCounts: INSIGHTS_COUNTS_FIELDS,
   InsightsNarrative: INSIGHTS_NARRATIVE_FIELDS,
   MonthlyInsights: MONTHLY_INSIGHTS_FIELDS,
+  PeriodInsights: PERIOD_INSIGHTS_FIELDS,
 } as const;

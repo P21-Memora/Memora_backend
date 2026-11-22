@@ -129,6 +129,7 @@ export const OPERATION_TYPES = [
   "updateMemory",
   "deleteMemory",
   "generateMonthlyInsights",
+  "generatePeriodInsights",
   "deleteAccountData",
 ] as const;
 export type OperationType = (typeof OPERATION_TYPES)[number];
@@ -137,7 +138,11 @@ export type OperationType = (typeof OPERATION_TYPES)[number];
 export const OPERATION_STATUSES = ["inProgress", "succeeded", "failed"] as const;
 export type OperationStatus = (typeof OPERATION_STATUSES)[number];
 
-/** monthlyInsights/{YYYY-MM}.generationStatus */
+/** Insights periods besides a month (periodInsights docs; contracts/periods.ts). */
+export const INSIGHTS_PERIOD_KINDS = ["week", "year", "all"] as const;
+export type InsightsPeriodKind = (typeof INSIGHTS_PERIOD_KINDS)[number];
+
+/** monthlyInsights/{YYYY-MM}.generationStatus and periodInsights/{id}.generationStatus */
 export const INSIGHTS_STATUSES = [
   "generating", // a generation holds the lease
   "ready", // narrative matches current evidence revisions
@@ -160,6 +165,7 @@ export const CALLABLE_NAMES = [
   "setFavorite",
   "deleteMemory",
   "getMonthlyInsights",
+  "getPeriodInsights",
   "deleteAccountData",
 ] as const;
 export type CallableName = (typeof CALLABLE_NAMES)[number];
@@ -204,6 +210,7 @@ export const SHARED_ENUMS = {
   OperationType: OPERATION_TYPES,
   OperationStatus: OPERATION_STATUSES,
   InsightsStatus: INSIGHTS_STATUSES,
+  InsightsPeriodKind: INSIGHTS_PERIOD_KINDS,
   CallableName: CALLABLE_NAMES,
   MemoraErrorCode: ERROR_CODES,
 } as const;

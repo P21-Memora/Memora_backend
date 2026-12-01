@@ -12,6 +12,8 @@ import type { Handler } from "../handle.ts";
 import type { DocData } from "../lib/store.ts";
 import { verifyAvatar } from "../lib/photos.ts";
 import { storagePaths } from "../contracts/storage.ts";
+import { USER_AGREEMENT_VERSION } from "../contracts/agreement.ts";
+import { MemoraFailure } from "../lib/failure.ts";
 
 /** Questionnaire version stored on the profile. Bump when the questions change. */
 export const PROFILE_VERSION = 1;
@@ -38,6 +40,8 @@ function newProfile(t: Date): Write<UserProfileDoc> {
     currentStreak: 0,
     longestStreak: 0,
     lastReflectionDate: null,
+    acceptedAgreementVersion: null,
+    agreementAcceptedAt: null,
     createdAt: t,
     updatedAt: t,
   };
@@ -70,6 +74,10 @@ export const updateProfile: Handler<"updateProfile"> = async ({ uid, request, st
     if (request.goals !== undefined) patch.goals = canonicalize(request.goals, GOALS);
     if (request.responseStyle !== undefined) patch.responseStyle = request.responseStyle;
     if (request.demographics !== undefined) patch.demographics = cleanDemographics(request.demographics);
+    if (request.acceptedAgreementVersion !== undefined && existing?.acceptedAgreementVersion !== request.acceptedAgreementVersion) {
+      patch.acceptedAgreementVersion = request.acceptedAgreementVersion;
+      patch.agreementAcceptedAt = t;
+    }
 
     const state = existing?.onboardingState ?? "notStarted";
     if (request.onboardingStep !== undefined && state !== "completed") {
@@ -93,6 +101,9 @@ export const completeOnboarding: Handler<"completeOnboarding"> = async ({ uid, r
   return store.runTransaction(async (tx) => {
     const path = paths.user(uid);
     const existing = await tx.get(path);
+    // New users accept the User Agreement (first onboarding screen) before finishing onboarding.
+    if (existing?.onboardingState !== "completed" && existing?.acceptedAgreementVersion !== USER_AGREEMENT_VERSION)
+      throw new MemoraFailure("invalidArgument", { field: "acceptedAgreementVersion", reason: "agreementNotAccepted" });
     const t = now();
     const patch = {
       goals: canonicalize(request.goals, GOALS),

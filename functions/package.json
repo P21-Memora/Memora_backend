@@ -13,7 +13,8 @@
     "check": "npm run typecheck && npm test",
     "emulators": "npm run build && firebase emulators:start --config ../firebase.copy.json",
     "deploy:dev": "firebase deploy --only functions --project dev --config ../firebase.copy.json",
-    "upload:default-avatar": "node scripts/upload-default-avatar.mjs"
+    "upload:default-avatar": "node scripts/upload-default-avatar.mjs",
+    "seed:test-memories": "node scripts/seed-test-memories.mjs"
   },
   "dependencies": {
     "firebase-admin": "^13.10.0",

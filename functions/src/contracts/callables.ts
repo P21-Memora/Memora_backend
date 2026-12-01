@@ -19,6 +19,7 @@ import { isValidCalendarDate, isValidMonthKey, isValidTimeZone } from "./dates.t
 import { PHOTO_ID_RE, STORAGE_LIMITS } from "./storage.ts";
 import { TAG_LIMITS, TAG_RE } from "./tags.ts";
 import { isValidPeriodStart } from "./periods.ts";
+import { USER_AGREEMENT_VERSION } from "./agreement.ts";
 
 export const TEXT_LIMITS = {
   messageMaxChars: 4000,
@@ -87,6 +88,8 @@ export const UpdateProfileRequest = z.strictObject({
   responseStyle: z.enum(RESPONSE_STYLES).optional(),
   demographics: DemographicsInput.optional(),
   onboardingStep: z.number().int().min(0).max(20).optional(),
+  /** Accept the User Agreement. Only the current version is accepted (an outdated app is rejected). */
+  acceptedAgreementVersion: z.literal(USER_AGREEMENT_VERSION).optional(),
 }).refine((p) => Object.keys(p).length > 0, "empty update");
 
 // ── B. Conversation ───────────────────────────────────────────────────────────

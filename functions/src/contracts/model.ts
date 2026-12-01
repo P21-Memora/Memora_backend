@@ -94,13 +94,17 @@ export interface UserProfileDoc {
   currentStreak: number; // item 49
   longestStreak: number;
   lastReflectionDate: CalendarDateString | null;
+  /** USER_AGREEMENT_VERSION the user accepted (contracts/agreement.ts); null = not yet. */
+  acceptedAgreementVersion: string | null;
+  agreementAcceptedAt: Timestamp | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 export const USER_PROFILE_FIELDS = [
   "schemaVersion", "displayName", "avatarPhotoId", "timezone", "goals", "responseStyle", "demographics",
   "onboardingState", "onboardingStep", "profileVersion", "onboardingCompletedAt",
-  "currentStreak", "longestStreak", "lastReflectionDate", "createdAt", "updatedAt",
+  "currentStreak", "longestStreak", "lastReflectionDate", "acceptedAgreementVersion", "agreementAcceptedAt",
+  "createdAt", "updatedAt",
 ] as const;
 const _up: Exact<UserProfileDoc, typeof USER_PROFILE_FIELDS> = USER_PROFILE_FIELDS;
 

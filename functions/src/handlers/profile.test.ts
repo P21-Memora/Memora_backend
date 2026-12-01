@@ -4,7 +4,8 @@ import { handleCall } from "../handle.ts";
 import { MemoryStore } from "../lib/memoryStore.ts";
 import type { PhotoStore } from "../lib/photos.ts";
 import { MemoraFailure } from "../lib/failure.ts";
-import { updateProfile } from "./profile.ts";
+import { completeOnboarding, updateProfile } from "./profile.ts";
+import { USER_AGREEMENT_VERSION } from "../contracts/agreement.ts";
 
 const A1 = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const A2 = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002";
@@ -51,4 +52,27 @@ test("updateProfile with the same avatar again deletes nothing", async () => {
   await call({ avatarPhotoId: A1 });
   await call({ avatarPhotoId: A1 });
   assert.deepEqual(deleted, []);
+});
+
+test("accepting the User Agreement stores version and time once", async () => {
+  const { store, call } = setup([]);
+  await call({ acceptedAgreementVersion: USER_AGREEMENT_VERSION });
+  const p = store.docs.get("users/u1")!;
+  assert.equal(p.acceptedAgreementVersion, USER_AGREEMENT_VERSION);
+  assert.deepEqual(p.agreementAcceptedAt, new Date("2026-11-18T12:00:00Z"));
+  assert.equal(p.onboardingState, "notStarted");
+  await assert.rejects(call({ acceptedAgreementVersion: "2000-01-01" }), (e: unknown) => e instanceof MemoraFailure && e.code === "invalidArgument");
+});
+
+test("completeOnboarding requires the current agreement for new users", async () => {
+  const { store, call } = setup([]);
+  const deps = { store, now: () => new Date("2026-11-18T12:00:00Z") };
+  const finish = () => handleCall("completeOnboarding", { operationType: null }, deps as any, { uid: "u1", data: {
+    goals: ["rememberMoments"], responseStyle: "briefDirect", timezone: "America/Toronto",
+    demographics: { ageRange: null, gender: null, genderSelfDescription: null, situations: [], relationshipStatus: null },
+  } }, completeOnboarding);
+  await assert.rejects(finish(), (e: unknown) => e instanceof MemoraFailure && e.reason === "agreementNotAccepted");
+  await call({ acceptedAgreementVersion: USER_AGREEMENT_VERSION });
+  await finish();
+  assert.equal(store.docs.get("users/u1")!.onboardingState, "completed");
 });

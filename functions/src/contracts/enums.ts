@@ -83,41 +83,6 @@ export const RESPONSE_STYLES = [
 export type ResponseStyle = (typeof RESPONSE_STYLES)[number];
 export const DEFAULT_RESPONSE_STYLE: ResponseStyle = "thoughtfulCurious";
 
-export const AGE_RANGES = [
-  "age18to24",
-  "age25to34",
-  "age35to44",
-  "age45to54",
-  "age55to64",
-  "age65plus",
-  "preferNotToSay",
-] as const;
-export type AgeRange = (typeof AGE_RANGES)[number];
-
-export const GENDERS = ["woman", "man", "nonBinary", "selfDescribe", "preferNotToSay"] as const;
-export type Gender = (typeof GENDERS)[number];
-
-/** Multi-select. */
-export const SITUATIONS = [
-  "studying",
-  "working",
-  "selfEmployed",
-  "lookingForWork",
-  "caregiving",
-  "retired",
-  "other",
-] as const;
-export type Situation = (typeof SITUATIONS)[number];
-
-export const RELATIONSHIP_STATUSES = [
-  "single",
-  "inRelationship",
-  "marriedOrPartnered",
-  "other",
-  "preferNotToSay",
-] as const;
-export type RelationshipStatus = (typeof RELATIONSHIP_STATUSES)[number];
-
 // ── Backend state ─────────────────────────────────────────────────────────────
 
 /** operations/{requestId}.type — one per idempotent callable. */
@@ -203,10 +168,6 @@ export const SHARED_ENUMS = {
   OnboardingState: ONBOARDING_STATES,
   Goal: GOALS,
   ResponseStyle: RESPONSE_STYLES,
-  AgeRange: AGE_RANGES,
-  Gender: GENDERS,
-  Situation: SITUATIONS,
-  RelationshipStatus: RELATIONSHIP_STATUSES,
   OperationType: OPERATION_TYPES,
   OperationStatus: OPERATION_STATUSES,
   InsightsStatus: INSIGHTS_STATUSES,

@@ -12,8 +12,8 @@
  */
 import { z } from "zod";
 import {
-  AGE_RANGES, CALLABLE_NAMES, EMOTIONS, GENDERS, GOALS, INSIGHTS_PERIOD_KINDS, INSIGHTS_STATUSES, MAX_GOALS,
-  RELATIONSHIP_STATUSES, RESPONSE_STYLES, SITUATIONS, type CallableName,
+  CALLABLE_NAMES, EMOTIONS, GOALS, INSIGHTS_PERIOD_KINDS, INSIGHTS_STATUSES, MAX_GOALS, RESPONSE_STYLES,
+  type CallableName,
 } from "./enums.ts";
 import { isValidCalendarDate, isValidMonthKey, isValidTimeZone } from "./dates.ts";
 import { PHOTO_ID_RE, STORAGE_LIMITS } from "./storage.ts";
@@ -30,7 +30,6 @@ export const TEXT_LIMITS = {
   /** The draft's follow-up question (AI output only). */
   followUpQuestionMaxChars: 160,
   displayNameMaxChars: 50,
-  genderSelfDescriptionMaxChars: 40,
 } as const;
 
 // ── Field building blocks ─────────────────────────────────────────────────────
@@ -53,14 +52,6 @@ const uniqueList = <T extends string>(values: readonly [T, ...T[]], max?: number
 
 // ── Shared objects ────────────────────────────────────────────────────────────
 
-export const DemographicsInput = z.strictObject({
-  ageRange: z.enum(AGE_RANGES).nullable(),
-  gender: z.enum(GENDERS).nullable(),
-  genderSelfDescription: trimmed(TEXT_LIMITS.genderSelfDescriptionMaxChars).nullable(),
-  situations: uniqueList(SITUATIONS),
-  relationshipStatus: z.enum(RELATIONSHIP_STATUSES).nullable(),
-});
-
 /** Fields of a memory the user can edit. Omitted = unchanged. */
 export const MemoryPatch = z.strictObject({
   title: trimmed(TEXT_LIMITS.memoryTitleMaxChars).optional(),
@@ -81,7 +72,6 @@ export const OkResponse = z.strictObject({ ok: z.literal(true) });
 export const CompleteOnboardingRequest = z.strictObject({
   goals: uniqueList(GOALS, MAX_GOALS),
   responseStyle: z.enum(RESPONSE_STYLES),
-  demographics: DemographicsInput,
   timezone,
 });
 
@@ -92,7 +82,6 @@ export const UpdateProfileRequest = z.strictObject({
   timezone: timezone.optional(),
   goals: uniqueList(GOALS, MAX_GOALS).optional(),
   responseStyle: z.enum(RESPONSE_STYLES).optional(),
-  demographics: DemographicsInput.optional(),
   onboardingStep: z.number().int().min(0).max(20).optional(),
   /** Accept the User Agreement. Only the current version is accepted (an outdated app is rejected). */
   acceptedAgreementVersion: z.literal(USER_AGREEMENT_VERSION).optional(),
@@ -230,7 +219,6 @@ export function fieldNames(schema: z.ZodType): string[] {
 
 /** Named schemas mirrored as Swift structs (Swift name = key). */
 export const SHARED_CALLABLE_TYPES: Record<string, z.ZodType> = {
-  DemographicsInput,
   MemoryPatch,
   OkResponse,
   CompleteOnboardingRequest,

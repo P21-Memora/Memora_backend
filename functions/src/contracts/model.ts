@@ -10,9 +10,8 @@
  * the Swift structs must use the same property names.
  */
 import type {
-  AgeRange, ConversationStatus, DeliveryState, Emotion, Gender, Goal, InsightsPeriodKind, InsightsStatus,
-  MemoryStatus, MessageRole, OnboardingState, OperationStatus, OperationType, RelationshipStatus,
-  ResponseStyle, Situation,
+  ConversationStatus, DeliveryState, Emotion, Goal, InsightsPeriodKind, InsightsStatus,
+  MemoryStatus, MessageRole, OnboardingState, OperationStatus, OperationType, ResponseStyle,
 } from "./enums.ts";
 import type { CalendarDateString, MonthKey } from "./dates.ts";
 
@@ -67,18 +66,6 @@ const _et: Exact<EvidencedText, typeof EVIDENCED_TEXT_FIELDS> = EVIDENCED_TEXT_F
 
 // ── users/{uid} ───────────────────────────────────────────────────────────────
 
-export interface UserDemographics {
-  ageRange: AgeRange | null;
-  gender: Gender | null;
-  genderSelfDescription: string | null; // only when gender == selfDescribe; max 40 chars
-  situations: Situation[];
-  relationshipStatus: RelationshipStatus | null;
-}
-export const USER_DEMOGRAPHICS_FIELDS = [
-  "ageRange", "gender", "genderSelfDescription", "situations", "relationshipStatus",
-] as const;
-const _ud: Exact<UserDemographics, typeof USER_DEMOGRAPHICS_FIELDS> = USER_DEMOGRAPHICS_FIELDS;
-
 export interface UserProfileDoc {
   schemaVersion: number;
   displayName: string | null;
@@ -86,7 +73,6 @@ export interface UserProfileDoc {
   timezone: string; // IANA; see 06-dates.md
   goals: Goal[]; // ≤ MAX_GOALS, canonical order
   responseStyle: ResponseStyle;
-  demographics: UserDemographics;
   onboardingState: OnboardingState;
   onboardingStep: number; // last completed questionnaire step, for resume
   profileVersion: number; // questionnaire version answered
@@ -101,7 +87,7 @@ export interface UserProfileDoc {
   updatedAt: Timestamp;
 }
 export const USER_PROFILE_FIELDS = [
-  "schemaVersion", "displayName", "avatarPhotoId", "timezone", "goals", "responseStyle", "demographics",
+  "schemaVersion", "displayName", "avatarPhotoId", "timezone", "goals", "responseStyle",
   "onboardingState", "onboardingStep", "profileVersion", "onboardingCompletedAt",
   "currentStreak", "longestStreak", "lastReflectionDate", "acceptedAgreementVersion", "agreementAcceptedAt",
   "createdAt", "updatedAt",
@@ -314,7 +300,6 @@ const _op: Exact<OperationDoc, typeof OPERATION_FIELDS> = OPERATION_FIELDS;
 export const SHARED_MODELS = {
   Lease: LEASE_FIELDS,
   EvidencedText: EVIDENCED_TEXT_FIELDS,
-  UserDemographics: USER_DEMOGRAPHICS_FIELDS,
   UserProfile: USER_PROFILE_FIELDS,
   Conversation: CONVERSATION_FIELDS,
   Message: MESSAGE_FIELDS,

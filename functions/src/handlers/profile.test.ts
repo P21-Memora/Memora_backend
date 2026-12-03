@@ -69,10 +69,18 @@ test("completeOnboarding requires the current agreement for new users", async ()
   const deps = { store, now: () => new Date("2026-11-18T12:00:00Z") };
   const finish = () => handleCall("completeOnboarding", { operationType: null }, deps as any, { uid: "u1", data: {
     goals: ["rememberMoments"], responseStyle: "briefDirect", timezone: "America/Toronto",
-    demographics: { ageRange: null, gender: null, genderSelfDescription: null, situations: [], relationshipStatus: null },
   } }, completeOnboarding);
   await assert.rejects(finish(), (e: unknown) => e instanceof MemoraFailure && e.reason === "agreementNotAccepted");
   await call({ acceptedAgreementVersion: USER_AGREEMENT_VERSION });
   await finish();
   assert.equal(store.docs.get("users/u1")!.onboardingState, "completed");
+});
+
+test("profile writes remove demographic answers left from older profiles", async () => {
+  const { store, call } = setup([]);
+  store.docs.set("users/u1", { onboardingState: "completed", displayName: "A", demographics: { ageRange: "age25to34" } });
+  await call({ displayName: "B" });
+  const p = store.docs.get("users/u1")!;
+  assert.equal(p.displayName, "B");
+  assert.equal("demographics" in p, false);
 });

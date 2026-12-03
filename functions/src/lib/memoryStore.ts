@@ -2,7 +2,7 @@
  * In-memory TxStore for unit tests. Transactions run one at a time (serializable),
  * writes are buffered and applied on commit, so a throwing transaction writes nothing.
  */
-import type { DocData, ListOptions, Tx, TxStore } from "./store.ts";
+import { isDeleteField, type DocData, type ListOptions, type Tx, type TxStore } from "./store.ts";
 
 export class MemoryStore implements TxStore {
   readonly docs = new Map<string, DocData>();
@@ -17,7 +17,12 @@ export class MemoryStore implements TxStore {
         update: (p, d) =>
           void writes.push(() => {
             if (!this.docs.has(p)) throw new Error(`update of missing doc ${p}`);
-            this.docs.set(p, { ...this.docs.get(p)!, ...structuredClone(d) });
+            const merged: DocData = { ...this.docs.get(p)! };
+            for (const [k, v] of Object.entries(d)) {
+              if (isDeleteField(v)) delete merged[k];
+              else merged[k] = structuredClone(v);
+            }
+            this.docs.set(p, merged);
           }),
         delete: (p) => void writes.push(() => this.docs.delete(p)),
       };

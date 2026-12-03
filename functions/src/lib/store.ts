@@ -3,9 +3,16 @@
  * unit-tested with an in-memory fake and run on Firestore in production.
  * Paths are full document paths ("users/u1/operations/r1").
  */
-import type { Firestore } from "firebase-admin/firestore";
+import { FieldValue, type Firestore } from "firebase-admin/firestore";
 
 export type DocData = Record<string, unknown>;
+
+/** Value for `Tx.update` that removes a top-level field (Firestore `FieldValue.delete()`). */
+export const DELETE_FIELD: unknown = Object.freeze({ __memoraDeleteField: true });
+export const isDeleteField = (v: unknown) =>
+  typeof v === "object" && v !== null && (v as { __memoraDeleteField?: unknown }).__memoraDeleteField === true;
+const toFirestore = (data: DocData): DocData =>
+  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, isDeleteField(v) ? FieldValue.delete() : v]));
 
 export interface Tx {
   /** Read a document (all reads must happen before writes, like Firestore). */
@@ -58,7 +65,7 @@ export function firestoreStore(db: Firestore): TxStore {
             return snap.exists ? (snap.data() as DocData) : undefined;
           },
           set: (path, data) => void t.set(db.doc(path), data),
-          update: (path, data) => void t.update(db.doc(path), data),
+          update: (path, data) => void t.update(db.doc(path), toFirestore(data)),
           delete: (path) => void t.delete(db.doc(path)),
         }),
       ),

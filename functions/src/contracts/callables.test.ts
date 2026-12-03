@@ -21,10 +21,11 @@ test("sendMessage", () => {
 });
 
 test("profile", () => {
-  const demographics = { ageRange: null, gender: "selfDescribe", genderSelfDescription: "agender", situations: ["studying"], relationshipStatus: null };
-  ok(C.CompleteOnboardingRequest, { goals: ["rememberMoments"], responseStyle: "briefDirect", demographics, timezone: "America/Toronto" });
-  bad(C.CompleteOnboardingRequest, { goals: ["rememberMoments", "understandMyself", "reflectEmotions", "reflectGoals"], responseStyle: "briefDirect", demographics, timezone: "America/Toronto" });
-  bad(C.CompleteOnboardingRequest, { goals: [], responseStyle: "briefDirect", demographics, timezone: "Mars/Base" });
+  ok(C.CompleteOnboardingRequest, { goals: ["rememberMoments"], responseStyle: "briefDirect", timezone: "America/Toronto" });
+  bad(C.CompleteOnboardingRequest, { goals: ["rememberMoments"], responseStyle: "briefDirect", timezone: "America/Toronto",
+    demographics: { ageRange: null, gender: null, genderSelfDescription: null, situations: [], relationshipStatus: null } }); // dropped
+  bad(C.CompleteOnboardingRequest, { goals: ["rememberMoments", "understandMyself", "reflectEmotions", "reflectGoals"], responseStyle: "briefDirect", timezone: "America/Toronto" });
+  bad(C.CompleteOnboardingRequest, { goals: [], responseStyle: "briefDirect", timezone: "Mars/Base" });
   ok(C.UpdateProfileRequest, { onboardingStep: 2 });
   ok(C.UpdateProfileRequest, { avatarPhotoId: null });
   bad(C.UpdateProfileRequest, {});

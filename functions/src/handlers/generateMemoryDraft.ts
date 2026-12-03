@@ -7,7 +7,6 @@
  */
 import { FALLBACK_TIMEZONE, monthOf, validateExperienceDate } from "../contracts/dates.ts";
 import { DATA_SCHEMA_VERSION, paths, type MemoryDoc, type Write } from "../contracts/model.ts";
-import type { ResponseStyle } from "../contracts/enums.ts";
 import { modelConfig, PROMPT_VERSIONS, SCHEMA_VERSIONS } from "../ai/config.ts";
 import {
   buildDraftInput, MEMORY_DRAFT_INSTRUCTIONS, MEMORY_DRAFT_JSON_SCHEMA, MEMORY_DRAFT_SCHEMA_NAME,
@@ -22,8 +21,9 @@ import { photoDataUrls } from "../lib/photos.ts";
 import { STORAGE_LIMITS } from "../contracts/storage.ts";
 import { tagUsage } from "../contracts/tags.ts";
 
-/** Item 21: below this much user text (letters/digits) there is nothing to remember. */
-const MIN_USER_CHARS = 20;
+/** Item 21: below this much user text (letters/digits) there is too little to write a memory from.
+ *  Raised from 20 for memoryDraft@3 ("Better Generated Memories", Change 5); tune from testing. */
+export const MIN_USER_CHARS = 80;
 const GREETING_RE = /^(hi|hey|hello|yo|sup|hiya|good (morning|afternoon|evening)|thanks?|thank you|ok(ay)?|cool|nice|lol|bye)[\s!.?,]*$/i;
 
 /** True when the user's messages contain something more than greetings/small talk. */
@@ -69,7 +69,6 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
 
     return {
       experienceDate: date.date,
-      responseStyle: profile.responseStyle as ResponseStyle,
       sourceMessageRevision: conv.messageRevision as number,
     };
   });
@@ -82,7 +81,7 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
       id: r.id,
       role: r.data.role as "user" | "assistant",
       text: (r.data.text as string) ?? "",
-      photoCount: ((r.data.photoIds as string[]) ?? []).length,
+      photoIds: (r.data.photoIds as string[]) ?? [],
     }));
   if (!hasEnoughContent(messages.filter((m) => m.role === "user").map((m) => m.text)))
     throw new MemoraFailure("notEnoughContent");
@@ -92,16 +91,19 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
     .filter((r) => r.data.role === "user" && (r.data.sequence as number) <= setup.sourceMessageRevision)
     .flatMap((r) => (r.data.photoIds as string[]) ?? []))];
   const draftPhotoIds = chatPhotoIds.slice(-STORAGE_LIMITS.maxPhotosPerMemory);
-  const imageMap = await photoDataUrls(photos, uid, chatPhotoIds.slice(-STORAGE_LIMITS.maxPhotosPerAIRequest));
-  const imageDataUrls = [...imageMap.values()];
+  // Order follows the requested IDs (downloads finish in any order); a photo that fails to load is skipped.
+  const wantedImages = chatPhotoIds.slice(-STORAGE_LIMITS.maxPhotosPerAIRequest);
+  const imageMap = await photoDataUrls(photos, uid, wantedImages);
+  const sentPhotoIds = wantedImages.filter((id) => imageMap.has(id));
 
   const config = modelConfig("memoryDraft");
   // The user's existing tags, so the model reuses them (#travel rather than a new #trip).
   const tagRows = await store.list(paths.memories(uid), { where: [["status", "saved"]], select: ["tags"] });
   const existingTags = tagUsage(tagRows.map((r) => r.data.tags as string[] | undefined)).map(([t]) => t);
-  const input = buildDraftInput({ experienceDate: setup.experienceDate, responseStyle: setup.responseStyle, messages, existingTags });
+  const input = buildDraftInput({ experienceDate: setup.experienceDate, messages, sentPhotoIds, existingTags });
+  const images = input.photos.map((p) => ({ label: p.label, dataUrl: imageMap.get(p.id)! }));
   const out = await callStructured({
-    config, instructions: MEMORY_DRAFT_INSTRUCTIONS, inputText: input.text, imageDataUrls,
+    config, instructions: MEMORY_DRAFT_INSTRUCTIONS, inputText: input.text, images,
     schemaName: MEMORY_DRAFT_SCHEMA_NAME, schema: MEMORY_DRAFT_JSON_SCHEMA,
   }, MemoryDraftOutput, "MEMORY");
   const { suggestion, evidenceMessageIds } = validateDraft(out, input.userAliases);

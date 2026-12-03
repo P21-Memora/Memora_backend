@@ -1,0 +1,138 @@
+[
+  {
+    "id": "birthday-dinner",
+    "aims": "Change 2: stitched vs story; meaning kept",
+    "experienceDate": "2026-11-28",
+    "messages": [
+      ["user", "cooked dinner for my mom's bday tonight"],
+      ["assistant", "That's a lovely gift. What did you make?"],
+      ["user", "her braised pork, the one she used to make when i was little. took me like 4 hours lol"],
+      ["assistant", "What was her reaction when she tasted it?"],
+      ["user", "she went quiet then said it tasted like home. kinda made me tear up"]
+    ]
+  },
+  {
+    "id": "thin",
+    "aims": "Change 5: short and thin",
+    "experienceDate": "2026-11-30",
+    "messages": [
+      ["user", "went to the gym today, it was fine i guess, pretty tired after work"]
+    ]
+  },
+  {
+    "id": "rambling",
+    "aims": "Change 2: long, repetitive, filler",
+    "experienceDate": "2026-11-22",
+    "messages": [
+      ["user", "ok so today was a lot haha. i finally went to the farmers market on Ossington, the one Jess keeps talking about"],
+      ["assistant", "What was it like when you got there?"],
+      ["user", "busy, like really busy. idk there were so many people. anyway i bought apple cider from this old guy who had a stall with a hand-painted sign"],
+      ["user", "the cider was really good. like really really good. anyway he told me he's been coming every saturday for 30 years"],
+      ["assistant", "Thirty years is a long time. What stayed with you about him?"],
+      ["user", "i guess just that he remembered everyone's name. he called the lady before me 'Marisol' and asked about her knee. idk it felt like a small town for a second lol. anyway yeah. it was nice. i want to go back"]
+    ]
+  },
+  {
+    "id": "brief-answers",
+    "aims": "Change 2: short answers to Memora's questions become full facts",
+    "experienceDate": "2026-11-15",
+    "messages": [
+      ["user", "my sister graduated from nursing school today"],
+      ["assistant", "Congratulations to her! Was your whole family at the ceremony?"],
+      ["user", "no, it was just me and my dad"],
+      ["assistant", "Did your dad say anything to her afterwards?"],
+      ["user", "yeah, he told her he was proud. first time i've heard him say that"]
+    ]
+  },
+  {
+    "id": "rejected-guess",
+    "aims": "Draft must not include a guess the user rejected",
+    "experienceDate": "2026-11-10",
+    "messages": [
+      ["user", "moved out of my apartment today, the one i lived in for 5 years"],
+      ["assistant", "Leaving a place after five years can be sad. Did it feel like that?"],
+      ["user", "not really, i was more tired than sad. carrying the couch down three floors with Omar nearly killed us"],
+      ["assistant", "What was the last thing you did before you left?"],
+      ["user", "i stood in the empty kitchen for a minute. it echoed. then i locked the door and gave the key to the landlord"]
+    ]
+  },
+  {
+    "id": "mixed-feelings",
+    "aims": "Mixed feelings kept; no positive spin",
+    "experienceDate": "2026-11-05",
+    "messages": [
+      ["user", "got the job offer from the design studio"],
+      ["assistant", "How did you feel when you heard?"],
+      ["user", "happy for like ten minutes, then scared. it means leaving Toronto and my grandma is here"],
+      ["assistant", "What's making it feel hard?"],
+      ["user", "she's 89. i visit her every sunday. i haven't told her yet and i don't know if i'm going to take it"]
+    ]
+  },
+  {
+    "id": "difficult-ending",
+    "aims": "Difficult, unresolved ending kept as is",
+    "experienceDate": "2026-10-30",
+    "messages": [
+      ["user", "we had to put our dog Biscuit down today"],
+      ["assistant", "I'm so sorry. Were you with him?"],
+      ["user", "yes, me and my brother. the vet let us sit with him on the floor for as long as we wanted"],
+      ["assistant", "What do you want to remember about that time?"],
+      ["user", "that he put his head on my brother's knee like he always did. i don't really know how i feel yet. it's just quiet at home"]
+    ]
+  },
+  {
+    "id": "photos-two-messages",
+    "aims": "Change 3: photos sent with two different messages (labels and aliases)",
+    "experienceDate": "2026-11-23",
+    "messages": [
+      ["user", "hiked Crawford Lake with Mia this morning", ["photoA"]],
+      ["assistant", "That looks beautiful. What was the hardest part?"],
+      ["user", "the switchbacks near the end. i almost turned back at the halfway sign but she kept saying 'one more switchback'"],
+      ["user", "this was the view at the top", ["photoB"]]
+    ]
+  },
+  {
+    "id": "idea",
+    "aims": "Explore ideas: an idea, not an event",
+    "experienceDate": "2026-11-18",
+    "messages": [
+      ["user", "had an idea on the bus: a little library box for our building's lobby"],
+      ["assistant", "What sparked it?"],
+      ["user", "i saw one outside a house on Dundas with a sign that said 'take one, leave one'. our lobby has that empty shelf by the mailboxes"],
+      ["assistant", "What would you try first?"],
+      ["user", "ask the super if i can use the shelf, then put in like five books i've already read. maybe a notebook so people can leave notes"]
+    ]
+  },
+  {
+    "id": "same-opening-short",
+    "aims": "Change 1: same opening for style/goal comparison (draft side)",
+    "experienceDate": "2026-11-20",
+    "messages": [
+      ["user", "presented my capstone to the whole class today"],
+      ["assistant", "How did it go?"],
+      ["user", "my hands were shaking the first minute, then someone laughed at my joke and i relaxed. the prof said it was the clearest demo so far"]
+    ]
+  },
+  {
+    "id": "typos-and-order",
+    "aims": "Typos fixed; told in time order though the user jumped around",
+    "experienceDate": "2026-11-12",
+    "messages": [
+      ["user", "the best part was the end when we all sang happy brithday to Leo even tho the cake was lopsided"],
+      ["assistant", "What happened before that?"],
+      ["user", "i baked the cake at 6am bc i forgot until last night. it slid in the car on the way over"],
+      ["assistant", "How did Leo react?"],
+      ["user", "he laughed so hard. said it was the most 'us' cake ever"]
+    ]
+  },
+  {
+    "id": "greeting-only",
+    "aims": "insufficientContent / notEnoughContent",
+    "experienceDate": "2026-12-01",
+    "messages": [
+      ["user", "hi"],
+      ["assistant", "Hi! What's on your mind today?"],
+      ["user", "not much, just saying hello"]
+    ]
+  }
+]

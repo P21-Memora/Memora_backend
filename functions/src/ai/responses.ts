@@ -11,8 +11,9 @@ export interface StructuredRequestParams {
   config: ModelConfig;
   instructions: string;
   inputText: string;
-  /** base64 data URLs only — never public or signed URLs (07-storage.md). */
-  imageDataUrls?: string[];
+  /** Images in order, each optionally preceded by a text label ("Photo p1, sent with m3:").
+   *  base64 data URLs only — never public or signed URLs (07-storage.md). */
+  images?: Array<{ label?: string; dataUrl: string }>;
   schemaName: string;
   schema: JsonSchema;
 }
@@ -26,7 +27,10 @@ export function buildStructuredRequest(p: StructuredRequestParams) {
       role: "user" as const,
       content: [
         { type: "input_text" as const, text: p.inputText },
-        ...(p.imageDataUrls ?? []).map((url) => ({ type: "input_image" as const, image_url: url, detail: "low" as const })),
+        ...(p.images ?? []).flatMap((img) => [
+          ...(img.label ? [{ type: "input_text" as const, text: img.label }] : []),
+          { type: "input_image" as const, image_url: img.dataUrl, detail: "low" as const },
+        ]),
       ],
     }],
     text: { format: { type: "json_schema" as const, name: p.schemaName, schema: p.schema, strict: true } },

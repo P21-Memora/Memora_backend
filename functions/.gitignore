@@ -10,3 +10,7 @@ node_modules/
 # Logs and OS files
 *.log
 .DS_Store
+
+# Draft evaluation output (scripts/eval-drafts.mjs)
+eval-results/
+scripts/eval/photos/

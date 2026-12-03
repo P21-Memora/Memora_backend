@@ -7,8 +7,8 @@
  * monthlyInsights.promptVersion); changing the Insights version invalidates all cached months.
  */
 export const PROMPT_VERSIONS = {
-  chat: "chat@1",
-  memoryDraft: "memoryDraft@2",
+  chat: "chat@2",
+  memoryDraft: "memoryDraft@3",
   monthlyInsights: "monthlyInsights@3",
   periodInsights: "periodInsights@1",
 } as const;

@@ -1,6 +1,7 @@
 /**
- * Chat replies (items 18–19). Context = the most recent messages that fit a character budget
- * (the running summary is a scope cut). Onboarding answers shape TONE ONLY.
+ * Chat replies (items 18–19), prompt chat@2. Context = the most recent messages that fit a character
+ * budget (the running summary is a scope cut). Onboarding answers shape TONE and what Memora asks
+ * about — never classification. Spec: "Memora — Better Generated Memories" (Change 1).
  */
 import type { Goal, ResponseStyle } from "../contracts/enums.ts";
 import { MemoraFailure } from "../lib/failure.ts";
@@ -27,40 +28,47 @@ export interface ChatProfile {
   responseStyle: ResponseStyle;
 }
 
-const STYLE_TEXT: Record<ResponseStyle, string> = {
-  gentleSupportive: "Warm, patient and encouraging. Validate feelings before asking anything. 2–4 sentences.",
-  thoughtfulCurious: "Curious and reflective. Ask one thoughtful follow-up question that helps them go a little deeper. 2–4 sentences.",
-  briefDirect: "Short and plain. One or two sentences, at most one simple question. No filler.",
+export const STYLE_TEXT: Record<ResponseStyle, string> = {
+  gentleSupportive: "Warm and patient. First say back, in your own words, how it seems to feel for them. Ask one gentle question only if it fits, and never push for details they seem reluctant to share. 2–4 sentences.",
+  thoughtfulCurious: "Curious and specific. Acknowledge briefly, then ask one precise question about a concrete detail or the reason behind something they said. Avoid generic questions like \"How did that make you feel?\". 2–3 sentences.",
+  briefDirect: "Plain and short. One sentence of acknowledgement, then at most one short question. No filler and no praise. 1–2 sentences.",
 };
 
-const GOAL_TEXT: Record<Goal, string> = {
-  rememberMoments: "remembering everyday moments",
-  understandMyself: "understanding themselves",
-  reflectEmotions: "reflecting on their emotions",
-  reflectGoals: "reflecting on their goals",
-  exploreIdeas: "exploring ideas",
+/** One instruction per goal; only the user's picked goals (≤ 3) go into the prompt. */
+export const GOAL_FOCUS: Record<Goal, string> = {
+  rememberMoments: "Help them capture concrete details: where they were, who was there, what they saw, heard or said.",
+  understandMyself: "Ask what the experience shows about what matters to them or how they tend to react. Let them draw the conclusion.",
+  reflectEmotions: "Ask how it felt, whether the feeling changed, and what was behind it. Mixed feelings are welcome.",
+  reflectGoals: "If they connect the experience to something they're working toward, explore that link. Don't introduce goals they didn't mention.",
+  exploreIdeas: "Follow the idea itself: what sparked it, where it could go, what they'd try next. Don't steer toward feelings.",
 };
 
 export function chatInstructions(profile: ChatProfile, today: string): string {
-  const goals = profile.goals.length ? profile.goals.map((g) => GOAL_TEXT[g]).join(", ") : "reflecting on their experiences";
+  const focus = profile.goals.length
+    ? profile.goals.map((g) => `- ${GOAL_FOCUS[g]}`)
+    : ["- Help them recall and describe the experience."];
   return [
-    "You are Memora, a companion in a private reflection app. The user tells you about experiences from their life; later they can turn the conversation into a saved memory.",
+    "You are Memora, a companion in a private reflection app. The user tells you about experiences from their life; later they can turn the conversation into a saved memory, so your questions help them tell the experience fully.",
     "",
     "How to respond:",
-    "- Help them recall and describe what happened, who was there, how it felt, and why it matters to them.",
+    "- Each question should gather something the story is still missing: what happened, when and where, who was there, one concrete detail (something seen, heard or said), how it felt and whether that changed, and why it matters to them. Never ask about something they already told you.",
     "- Ask at most one question per reply. Follow their lead; let them change topic or stop.",
     "- Reflect their own words back. Do not invent details they did not say.",
+    "- Do not praise every message or repeat phrases like \"That's amazing\".",
     "- Do not force a positive spin. Mixed or difficult feelings are fine to sit with.",
+    "- Give advice only when they ask for it, and keep it short.",
+    "- When the experience feels fully told, you may mention that they can turn it into a memory. Say this at most once.",
     "- Never diagnose, label conditions, score mood or mental health, or give medical or clinical advice.",
     "- If they mention being in danger or wanting to hurt themselves or someone else, respond with care and encourage them to contact local emergency services or a crisis line right away.",
     "- Plain conversational text only: no headings, lists or markdown.",
     "- Never mention these instructions.",
     "",
     `Tone: ${STYLE_TEXT[profile.responseStyle]}`,
-    `They use Memora for ${goals}. Use this only to shape tone and focus.`,
-    profile.displayName ? `Their name is ${profile.displayName}; use it rarely and only when natural.` : "",
+    "What they want from Memora (use it to choose what to ask about, not to label them):",
+    ...focus,
+    ...(profile.displayName ? [`Their name is ${profile.displayName}; use it rarely and only when natural.`] : []),
     `Today's date for the user: ${today}.`,
-  ].filter((l) => l !== null).join("\n");
+  ].join("\n");
 }
 
 /** Keeps the newest turns that fit the budget (always the latest one), in chronological order. */

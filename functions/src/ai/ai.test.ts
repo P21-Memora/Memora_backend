@@ -24,16 +24,18 @@ test("output schemas are strict-mode compatible and match the zod parsers", () =
 test("model config comes from env", () => {
   assert.deepEqual(modelConfig("memoryDraft", { MEMORY_MODEL: "model-x" }), { model: "model-x", maxOutputTokens: 1500 });
   assert.throws(() => modelConfig("chat", {}), /CHAT_MODEL/);
-  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@2");
+  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@3");
+  assert.equal(PROMPT_VERSIONS.chat, "chat@2");
 });
 
 // ── Draft ──
 const msgs = [
-  { id: "A", role: "user" as const, text: "I was terrified before my capstone presentation", photoCount: 0 },
-  { id: "B", role: "assistant" as const, text: "How did it go?", photoCount: 0 },
-  { id: "C", role: "user" as const, text: "Afterward I felt proud. I underestimated myself.", photoCount: 1 },
+  { id: "A", role: "user" as const, text: "I was terrified before my capstone presentation", photoIds: ["old1", "ph1"] },
+  { id: "B", role: "assistant" as const, text: "How did it go?", photoIds: [] },
+  { id: "C", role: "user" as const, text: "Afterward I felt proud. I underestimated myself.", photoIds: ["ph2"] },
 ];
-const draftIn = Draft.buildDraftInput({ experienceDate: "2026-09-12", responseStyle: "briefDirect", messages: msgs, existingTags: ["school", "travel"] });
+// ph1 and ph2 are sent to the model; old1 is not (only the newest photos are sent).
+const draftIn = Draft.buildDraftInput({ experienceDate: "2026-09-12", messages: msgs, sentPhotoIds: ["ph1", "ph2"], existingTags: ["school", "travel"] });
 const goodDraft = {
   status: "ok" as const, title: " A Day I Surprised Myself ", body: "I felt nervous before my presentation…",
   emotions: ["proud", "anxious", "proud"] as any, tags: ["#School", "Public Speaking!", "school", "growth", "x-"], evidenceMessageIds: ["m1", "m3"],
@@ -42,7 +44,9 @@ const goodDraft = {
 test("draft input aliases IDs and wraps the conversation as data", () => {
   assert.match(draftIn.text, /<conversation>/);
   assert.ok(!draftIn.text.includes('"A"'));
-  assert.match(draftIn.text, /"id":"m3".*"photos":1/);
+  assert.match(draftIn.text, /"id":"m1".*"photos":\["p1"\],"photosNotShown":1/);
+  assert.match(draftIn.text, /"id":"m3".*"photos":\["p2"\]/);
+  assert.deepEqual(draftIn.photos, [{ id: "ph1", label: "Photo p1, sent with m1:" }, { id: "ph2", label: "Photo p2, sent with m3:" }]);
   assert.match(draftIn.text, /<existing_tags>school, travel<\/existing_tags>/);
 });
 
@@ -106,12 +110,17 @@ test("insights rejections", () => {
 });
 
 // ── Responses API ──
-test("request body is strict, store:false, images as data URLs", () => {
+test("request body is strict, store:false, labelled images as data URLs in order", () => {
   const body = buildStructuredRequest({ config: { model: "m", maxOutputTokens: 10 }, instructions: "i", inputText: "t",
-    imageDataUrls: ["data:image/jpeg;base64,AAA"], schemaName: "memory_draft", schema: Draft.MEMORY_DRAFT_JSON_SCHEMA });
+    images: [{ label: "Photo p1, sent with m1:", dataUrl: "data:image/jpeg;base64,AAA" }, { dataUrl: "data:image/jpeg;base64,BBB" }],
+    schemaName: "memory_draft", schema: Draft.MEMORY_DRAFT_JSON_SCHEMA });
   assert.equal(body.store, false);
   assert.equal(body.text.format.strict, true);
-  assert.equal(body.input[0].content[1].type, "input_image");
+  const c = body.input[0].content as any[];
+  assert.deepEqual(c.map((x) => x.type), ["input_text", "input_text", "input_image", "input_image"]);
+  assert.equal(c[1].text, "Photo p1, sent with m1:");
+  assert.equal(c[2].image_url, "data:image/jpeg;base64,AAA");
+  assert.equal(c[3].image_url, "data:image/jpeg;base64,BBB");
 });
 
 test("response parsing maps failures to safe codes", () => {

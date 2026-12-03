@@ -7,10 +7,10 @@
  *   eval-results/<time>/key.json       which letter is which variant (open only after scoring)
  * Never sends real user data. Images are sent only for photos you put in scripts/eval/photos/<id>.jpg.
  *
- *   npm run eval:drafts                                      # memoryDraft@2 vs @3 on MEMORY_MODEL
+ *   npm run eval:drafts                                      # memoryDraft@3 vs @4 on MEMORY_MODEL
  *   npm run eval:drafts -- --models gpt-6.1-terra,gpt-6-luna --efforts none,low,medium
  *   (--efforts default leaves the level out, so the model uses its own default)
- *   npm run eval:drafts -- --prompts 3 --only birthday-dinner,thin
+ *   npm run eval:drafts -- --prompts 4 --only birthday-dinner,thin
  *
  * Needs OPENAI_API_KEY (environment, or .secret.local in this folder). Costs a few cents per run.
  */
@@ -46,10 +46,12 @@ loadEnv(join(root, ".env"));
 if (!process.env.OPENAI_API_KEY) { console.error("OPENAI_API_KEY is not set (environment or .secret.local)."); process.exit(1); }
 
 const PROMPTS = {
+  // Older versions are frozen copies; the current one comes from the code.
   2: readFileSync(join(here, "eval", "memoryDraft@2.txt"), "utf8"),
-  3: MEMORY_DRAFT_INSTRUCTIONS,
+  3: readFileSync(join(here, "eval", "memoryDraft@3.txt"), "utf8"),
+  4: MEMORY_DRAFT_INSTRUCTIONS,
 };
-const prompts = arg("prompts", "2,3").split(",").map((p) => p.trim());
+const prompts = arg("prompts", "3,4").split(",").map((p) => p.trim());
 const models = arg("models", process.env.MEMORY_MODEL ?? "gpt-6.1-terra").split(",").map((m) => m.trim());
 const efforts = arg("efforts", process.env.MEMORY_REASONING_EFFORT ?? "low").split(",").map((e) => e.trim());
 const only = arg("only", "")?.split(",").filter(Boolean) ?? [];
@@ -128,7 +130,9 @@ for (const c of conversations) {
     const L = letters[i];
     key[c.id][L] = `${r.prompt} · ${r.model} · ${r.effort}`;
     md += `\n### ${L}\n\n` + (r.outcome === "ok"
-      ? `**${r.title}**\n\n${r.body}\n\nEmotions: ${r.emotions.join(", ") || "—"} · Tags: ${r.tags.map((t) => `#${t}`).join(" ") || "—"}\n`
+      ? `**${r.title}**\n\n${r.body}\n\n` +
+        (r.reflection !== undefined ? `_Memora's reflection:_ ${r.reflection ?? "—"}\n\n_Follow-up:_ ${r.followUpQuestion ?? "—"}\n\n` : "") +
+        `Emotions: ${r.emotions.join(", ") || "—"} · Tags: ${r.tags.map((t) => `#${t}`).join(" ") || "—"}\n`
       : `_${r.outcome}_\n`);
   });
 }

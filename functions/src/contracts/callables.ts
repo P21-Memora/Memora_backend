@@ -25,6 +25,10 @@ export const TEXT_LIMITS = {
   messageMaxChars: 4000,
   memoryTitleMaxChars: 120,
   memoryBodyMaxChars: 10000,
+  /** Memora's reflection under a memory (AI output and user edits). */
+  memoryReflectionMaxChars: 300,
+  /** The draft's follow-up question (AI output only). */
+  followUpQuestionMaxChars: 160,
   displayNameMaxChars: 50,
   genderSelfDescriptionMaxChars: 40,
 } as const;
@@ -63,6 +67,8 @@ export const MemoryPatch = z.strictObject({
   body: trimmed(TEXT_LIMITS.memoryBodyMaxChars).optional(),
   experienceDate: calendarDate.optional(),
   emotions: uniqueList(EMOTIONS).optional(),
+  /** Edit Memora's reflection; null removes it. */
+  reflection: trimmed(TEXT_LIMITS.memoryReflectionMaxChars).nullable().optional(),
   tags: z.array(z.string().max(TAG_LIMITS.maxTagChars).regex(TAG_RE)).max(TAG_LIMITS.maxTagsPerMemory)
     .refine((a) => new Set(a).size === a.length, "duplicate values").optional(),
   photoIds: photoIds(STORAGE_LIMITS.maxPhotosPerMemory).optional(),

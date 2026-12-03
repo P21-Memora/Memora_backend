@@ -38,6 +38,7 @@ export const updateMemory: Handler<"updateMemory"> = async ({ uid, request, stor
     if (p.body !== undefined) patch.body = p.body;
     if (p.emotions !== undefined) patch.emotions = canonicalEmotions(p.emotions);
     if (p.tags !== undefined) patch.tags = canonicalTags(p.tags);
+    if (p.reflection !== undefined) patch.reflection = p.reflection;
     if (p.experienceDate !== undefined) {
       const tz = typeof profile?.timezone === "string" ? profile.timezone : FALLBACK_TIMEZONE;
       const d = validateExperienceDate(p.experienceDate, now(), tz);

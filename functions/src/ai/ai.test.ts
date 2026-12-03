@@ -24,7 +24,7 @@ test("output schemas are strict-mode compatible and match the zod parsers", () =
 test("model config comes from env", () => {
   assert.deepEqual(modelConfig("memoryDraft", { MEMORY_MODEL: "model-x" }), { model: "model-x", maxOutputTokens: 1500 });
   assert.throws(() => modelConfig("chat", {}), /CHAT_MODEL/);
-  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@3");
+  assert.equal(PROMPT_VERSIONS.memoryDraft, "memoryDraft@4");
   assert.equal(PROMPT_VERSIONS.chat, "chat@2");
 });
 
@@ -38,7 +38,8 @@ const msgs = [
 const draftIn = Draft.buildDraftInput({ experienceDate: "2026-09-12", messages: msgs, sentPhotoIds: ["ph1", "ph2"], existingTags: ["school", "travel"] });
 const goodDraft = {
   status: "ok" as const, title: " A Day I Surprised Myself ", body: "I felt nervous before my presentation…",
-  emotions: ["proud", "anxious", "proud"] as any, tags: ["#School", "Public Speaking!", "school", "growth", "x-"], evidenceMessageIds: ["m1", "m3"],
+  emotions: ["proud", "anxious", "proud"] as any, tags: ["#School", "Public Speaking!", "school", "growth", "x-"],
+  reflection: "  You were nervous before and proud after.  ", followUpQuestion: "", evidenceMessageIds: ["m1", "m3"],
 };
 
 test("draft input aliases IDs and wraps the conversation as data", () => {
@@ -56,6 +57,15 @@ test("valid draft is normalized and evidence mapped to real IDs", () => {
   assert.deepEqual(r.suggestion.emotions, ["proud", "anxious"]);
   assert.deepEqual(r.suggestion.tags, ["school", "public-speaking", "growth"]); // normalized, deduped, capped at 3
   assert.deepEqual(r.evidenceMessageIds, ["A", "C"]);
+  assert.equal(r.suggestion.reflection, "You were nervous before and proud after."); // trimmed
+  assert.equal(r.suggestion.followUpQuestion, null); // empty → null
+});
+
+test("reflection and follow-up: too long is dropped, not a failed draft", () => {
+  const r = Draft.validateDraft({ ...goodDraft, reflection: "x".repeat(301), followUpQuestion: " Who was there with you? " }, draftIn.userAliases);
+  assert.equal(r.suggestion.reflection, null);
+  assert.equal(r.suggestion.followUpQuestion, "Who was there with you?");
+  assert.equal(Draft.validateDraft({ ...goodDraft, followUpQuestion: "?".repeat(161) }, draftIn.userAliases).suggestion.followUpQuestion, null);
 });
 
 test("draft rejections", () => {

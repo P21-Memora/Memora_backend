@@ -8,14 +8,14 @@
  */
 export const PROMPT_VERSIONS = {
   chat: "chat@2",
-  memoryDraft: "memoryDraft@3",
+  memoryDraft: "memoryDraft@4",
   monthlyInsights: "monthlyInsights@3",
   periodInsights: "periodInsights@1",
 } as const;
 
 /** Output schema versions (stored as memories.generation.schemaVersion). */
 export const SCHEMA_VERSIONS = {
-  memoryDraft: "memoryDraft.v2",
+  memoryDraft: "memoryDraft.v3",
   monthlyInsights: "monthlyInsights.v3",
   periodInsights: "periodInsights.v1",
 } as const;

@@ -41,13 +41,14 @@ export interface MemorySnapshot {
   tags: string[]; // order is user-meaningful
   experienceDate: CalendarDateString;
   photoIds: string[]; // order is user-meaningful
+  reflection: string | null; // Memora's line; revisioned but NOT evidence (Insights use the user's words only)
   isFavorite: boolean;
 }
 
 /** Fields that feed Insights. Photos and favorite do NOT (V1 Insights is text-only). */
 export const EVIDENCE_FIELDS = ["title", "body", "emotions", "tags", "experienceDate"] as const;
 /** Fields that bump memories.revision. Everything user-editable except isFavorite. */
-export const REVISIONED_FIELDS = [...EVIDENCE_FIELDS, "photoIds", "status"] as const;
+export const REVISIONED_FIELDS = [...EVIDENCE_FIELDS, "photoIds", "reflection", "status"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const changed = (b: MemorySnapshot, a: MemorySnapshot, fields: readonly (keyof MemorySnapshot)[]) =>

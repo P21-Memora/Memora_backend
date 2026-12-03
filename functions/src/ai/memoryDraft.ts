@@ -1,6 +1,6 @@
 /**
- * Memory draft: output schema, prompt (memoryDraft@3), input builder and validator.
- * Spec: docs/contracts/08-ai-schemas.md; "Memora — Better Generated Memories" (Changes 2–3).
+ * Memory draft: output schema, prompt (memoryDraft@4), input builder and validator.
+ * Spec: docs/contracts/08-ai-schemas.md; "Memora — Better Generated Memories" (Changes 2–5).
  */
 import { z } from "zod";
 import { EMOTIONS } from "../contracts/enums.ts";
@@ -24,6 +24,8 @@ export const MEMORY_DRAFT_JSON_SCHEMA: JsonSchema = obj({
   body: str("First-person story in the user's voice, in time order, using only what the user said or confirmed. Empty if insufficientContent."),
   emotions: arr(strEnum(EMOTIONS), "Emotions the user expressed or clearly described. 0–4, most salient first. Do not add every plausible feeling."),
   tags: arr(str(), "1–3 short topic tags for the experience, lowercase, words joined by hyphens, no #, e.g. travel, first-job. Reuse an existing tag whenever one fits."),
+  reflection: str("Memora's 1–2 sentences to the user (\"you\"), grounded only in this conversation. Empty string when there is nothing grounded to say or if insufficientContent."),
+  followUpQuestion: str("One short question about the most important detail still missing, or an empty string when the story feels complete or if insufficientContent."),
   evidenceMessageIds: arr(str(), "IDs (like m3) of USER messages that support the title, body, emotions and tags."),
 });
 
@@ -34,6 +36,8 @@ export const MemoryDraftOutput = z.strictObject({
   body: z.string(),
   emotions: z.array(z.enum(EMOTIONS)),
   tags: z.array(z.string()),
+  reflection: z.string(),
+  followUpQuestion: z.string(),
   evidenceMessageIds: z.array(z.string()),
 });
 export type MemoryDraftOutput = z.infer<typeof MemoryDraftOutput>;
@@ -61,6 +65,10 @@ Photos: the images are the user's photos from this conversation, labelled with t
 Choose emotions only from the allowed values and only when the user's own messages support them. Fewer accurate labels are better than many plausible ones. Use an empty list when nothing fits.
 
 Tags name what the experience is about (a topic, activity, place type or relationship), for example travel, first-job, family, running. Give 1–3 tags, each one or two words, lowercase, hyphen-joined, without "#". The user's existing tags are listed in <existing_tags>, most used first: when one fits, use it exactly instead of a synonym. Create a new tag only when none fits. Do not tag emotions.
+
+reflection: one or two sentences from Memora, addressed to the user ("you"), that help them see this experience a little more clearly. Draw only on this conversation: what they said mattered, a contrast they described (for example nervous before, proud after), or a gentle question worth coming back to. No advice unless they asked for it, no lesson they did not express, no positive spin, and never diagnose or label them. Return an empty string when there is nothing grounded to say. The reflection is separate from the body: never put it in the body.
+
+followUpQuestion: one short, friendly question about the single most important thing the story is still missing (who was there, a concrete detail, how it felt, why it mattered), asked the way Memora would ask it in the chat. Never ask about something the user already said. Return an empty string when the story already feels complete.
 
 evidenceMessageIds must list the user message IDs (e.g. "m3") that support the draft, including user answers to Memora's questions. Never cite assistant messages or IDs that are not in the input.
 
@@ -135,5 +143,12 @@ export function validateDraft(
     if (!id) throw invalid("unknownEvidence");
     return id;
   });
-  return { suggestion: { title, body, emotions, tags }, evidenceMessageIds };
+  // Optional extras: trimmed; empty or over the limit is dropped (null) rather than failing the draft.
+  const optional = (s: string, max: number) => {
+    const t = s.trim();
+    return t && t.length <= max ? t : null;
+  };
+  const reflection = optional(out.reflection, TEXT_LIMITS.memoryReflectionMaxChars);
+  const followUpQuestion = optional(out.followUpQuestion, TEXT_LIMITS.followUpQuestionMaxChars);
+  return { suggestion: { title, body, emotions, tags, reflection, followUpQuestion }, evidenceMessageIds };
 }

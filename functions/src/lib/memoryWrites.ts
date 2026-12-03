@@ -18,6 +18,7 @@ export function snapshotOf(doc: DocData | undefined | null): MemorySnapshot | nu
     tags: (doc.tags as string[]) ?? [],
     experienceDate: doc.experienceDate as string,
     photoIds: (doc.photoIds as string[]) ?? [],
+    reflection: (doc.reflection as string | null | undefined) ?? null,
     isFavorite: !!doc.isFavorite,
   };
 }

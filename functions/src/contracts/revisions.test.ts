@@ -5,7 +5,7 @@ import type { MemorySnapshot } from "./revisions.ts";
 
 const base: MemorySnapshot = {
   status: "saved", title: "T", body: "B", emotions: ["proud", "anxious"], tags: ["career"],
-  experienceDate: "2026-09-12", photoIds: [], isFavorite: false,
+  experienceDate: "2026-09-12", photoIds: [], reflection: null, isFavorite: false,
 };
 const draft: MemorySnapshot = { ...base, status: "draft" };
 const none = { bumpEvidenceMonths: [], clearNarrativeMonths: [] };
@@ -33,6 +33,10 @@ test("keep a draft → M and M+1", () => {
 
 test("favorite changes nothing", () => {
   assert.deepEqual(R.revisionEffects(base, { ...base, isFavorite: true }), { bumpMemoryRevision: false, ...none });
+});
+
+test("reflection edit bumps memory revision only, never Insights evidence", () => {
+  assert.deepEqual(R.revisionEffects(base, { ...base, reflection: "Edited." }), { bumpMemoryRevision: true, ...none });
 });
 
 test("photo edit bumps memory revision only", () => {

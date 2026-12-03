@@ -40,6 +40,10 @@ test("memory workflow", () => {
   bad(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: {} });
   bad(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { emotions: ["happy"] } });
   bad(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { title: "  " } });
+  ok(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { reflection: "My own words." } });
+  ok(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { reflection: null } });
+  bad(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { reflection: "  " } });
+  bad(C.UpdateMemoryRequest, { requestId: rid, memoryId: "m1", expectedRevision: 3, patch: { reflection: "x".repeat(301) } });
 });
 
 test("insights", () => {

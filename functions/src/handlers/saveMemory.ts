@@ -33,6 +33,7 @@ export const saveMemory: Handler<"saveMemory"> = async ({ uid, request, store, n
     const content: DocData = {
       title: draft.title, body: draft.body, experienceDate: draft.experienceDate,
       experienceMonth: draft.experienceMonth, emotions: draft.emotions, tags: (draft.tags as string[]) ?? [],
+      reflection: (draft.reflection as string | null | undefined) ?? null,
       photoIds: draft.photoIds, sourceMessageRevision: draft.sourceMessageRevision,
       aiSuggestion: draft.aiSuggestion, generation: draft.generation,
     };

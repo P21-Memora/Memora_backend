@@ -38,7 +38,8 @@ export function draftHasEdits(d: DocData): boolean {
   const s = d.aiSuggestion as DocData | null;
   if (!s) return false;
   const j = JSON.stringify;
-  return d.title !== s.title || d.body !== s.body || j(d.emotions) !== j(s.emotions) || j(d.tags ?? []) !== j(s.tags ?? []);
+  return d.title !== s.title || d.body !== s.body || j(d.emotions) !== j(s.emotions) || j(d.tags ?? []) !== j(s.tags ?? [])
+    || (d.reflection ?? null) !== (s.reflection ?? null);
 }
 
 export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid, request, store, now, op, photos }) => {
@@ -135,6 +136,7 @@ export const generateMemoryDraft: Handler<"generateMemoryDraft"> = async ({ uid,
       experienceMonth: monthOf(setup.experienceDate),
       emotions: suggestion.emotions,
       tags: suggestion.tags,
+      reflection: suggestion.reflection,
       photoIds: draftPhotoIds,
       isFavorite: false,
       revision: 1,

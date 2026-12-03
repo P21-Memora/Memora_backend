@@ -159,8 +159,12 @@ export interface MemoryAISuggestion {
   body: string;
   emotions: Emotion[];
   tags: string[]; // contracts/tags.ts form
+  /** Memora's 1–2 sentence reflection (its own voice, not the user's); null when nothing grounded to say. */
+  reflection: string | null;
+  /** One question about the most important missing detail; null when the story feels complete. Not editable. */
+  followUpQuestion: string | null;
 }
-export const MEMORY_AI_SUGGESTION_FIELDS = ["title", "body", "emotions", "tags"] as const;
+export const MEMORY_AI_SUGGESTION_FIELDS = ["title", "body", "emotions", "tags", "reflection", "followUpQuestion"] as const;
 const _as: Exact<MemoryAISuggestion, typeof MEMORY_AI_SUGGESTION_FIELDS> = MEMORY_AI_SUGGESTION_FIELDS;
 
 export interface GenerationInfo {
@@ -184,6 +188,9 @@ export interface MemoryDoc {
   experienceMonth: MonthKey; // derived: experienceDate.slice(0, 7)
   emotions: Emotion[]; // canonical order
   tags: string[]; // canonicalTags form (contracts/tags.ts), user order, ≤ 5
+  /** Memora's reflection as the user kept it (edited or removed = null). Never Insights evidence.
+   *  Missing on memories written before Dec 2026: read as null. */
+  reflection: string | null;
   photoIds: string[];
   isFavorite: boolean;
   revision: number; // 05-revisions.md
@@ -198,7 +205,7 @@ export interface MemoryDoc {
 }
 export const MEMORY_FIELDS = [
   "schemaVersion", "status", "title", "body", "experienceDate", "experienceMonth", "emotions",
-  "tags", "photoIds", "isFavorite", "revision", "sourceConversationId",
+  "tags", "reflection", "photoIds", "isFavorite", "revision", "sourceConversationId",
   "sourceMessageRevision", "replacesMemoryId", "aiSuggestion", "generation", "savedAt",
   "createdAt", "updatedAt",
 ] as const;

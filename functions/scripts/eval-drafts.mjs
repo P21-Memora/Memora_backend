@@ -8,7 +8,8 @@
  * Never sends real user data. Images are sent only for photos you put in scripts/eval/photos/<id>.jpg.
  *
  *   npm run eval:drafts                                      # memoryDraft@2 vs @3 on MEMORY_MODEL
- *   npm run eval:drafts -- --models gpt-5-mini,gpt-5 --efforts minimal,low,medium
+ *   npm run eval:drafts -- --models gpt-6.1-terra,gpt-6-luna --efforts none,low,medium
+ *   (--efforts default leaves the level out, so the model uses its own default)
  *   npm run eval:drafts -- --prompts 3 --only birthday-dinner,thin
  *
  * Needs OPENAI_API_KEY (environment, or .secret.local in this folder). Costs a few cents per run.
@@ -49,7 +50,7 @@ const PROMPTS = {
   3: MEMORY_DRAFT_INSTRUCTIONS,
 };
 const prompts = arg("prompts", "2,3").split(",").map((p) => p.trim());
-const models = arg("models", process.env.MEMORY_MODEL ?? "gpt-5-mini").split(",").map((m) => m.trim());
+const models = arg("models", process.env.MEMORY_MODEL ?? "gpt-6.1-terra").split(",").map((m) => m.trim());
 const efforts = arg("efforts", process.env.MEMORY_REASONING_EFFORT ?? "low").split(",").map((e) => e.trim());
 const only = arg("only", "")?.split(",").filter(Boolean) ?? [];
 for (const p of prompts) if (!PROMPTS[p]) { console.error(`Unknown prompt version ${p} (have: ${Object.keys(PROMPTS)})`); process.exit(1); }
@@ -87,7 +88,8 @@ for (const c of conversations) {
         instructions: PROMPTS[v.p], inputText: input.text, images,
         schemaName: MEMORY_DRAFT_SCHEMA_NAME, schema: MEMORY_DRAFT_JSON_SCHEMA,
       }),
-      ...(v.effort && v.effort !== "none" ? { reasoning: { effort: v.effort } } : {}),
+      // "none" is a real level on GPT-6 models and is sent as is; only "default" leaves it out.
+      ...(v.effort && v.effort !== "default" ? { reasoning: { effort: v.effort } } : {}),
     };
     const started = Date.now();
     try {

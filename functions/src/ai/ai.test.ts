@@ -132,3 +132,11 @@ test("response parsing maps failures to safe codes", () => {
   assert.throws(() => parseStructuredResponse({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: '{"status":"ok"}' }] }] }, Draft.MemoryDraftOutput), fails("aiInvalidOutput", "schema"));
   assert.throws(() => parseStructuredResponse({ status: "failed" }, Draft.MemoryDraftOutput), fails("aiUnavailable"));
 });
+
+test("reasoning effort comes from env; unknown values are ignored", async () => {
+  const { reasoningOption } = await import("./client.ts");
+  assert.deepEqual(reasoningOption("CHAT", { CHAT_REASONING_EFFORT: "low" }), { reasoning: { effort: "low" } });
+  assert.deepEqual(reasoningOption("MEMORY", { MEMORY_REASONING_EFFORT: " None " }), { reasoning: { effort: "none" } });
+  assert.deepEqual(reasoningOption("INSIGHTS", { INSIGHTS_REASONING_EFFORT: "turbo" }), {});
+  assert.deepEqual(reasoningOption("CHAT", {}), {});
+});

@@ -5,7 +5,7 @@
  */
 import type { Goal, ResponseStyle } from "../contracts/enums.ts";
 import { MemoraFailure } from "../lib/failure.ts";
-import { openai, toAiFailure } from "./client.ts";
+import { openai, reasoningOption, toAiFailure } from "./client.ts";
 import { modelConfig } from "./config.ts";
 
 /** ~6k tokens of history. */
@@ -88,7 +88,6 @@ export function trimContext(turns: ChatTurn[], budget = CONTEXT_CHAR_BUDGET): Ch
 
 export async function generateChatReply(profile: ChatProfile, today: string, turns: ChatTurn[]): Promise<string> {
   const config = modelConfig("chat");
-  const effort = process.env.CHAT_REASONING_EFFORT as "minimal" | "low" | "medium" | "high" | undefined;
   let text: string;
   try {
     const res = await openai().responses.create({
@@ -106,8 +105,8 @@ export async function generateChatReply(profile: ChatProfile, today: string, tur
           : { role: t.role, content: t.text || "(The user shared a photo.)" }),
       max_output_tokens: config.maxOutputTokens,
       store: false,
-      // Optional, for reasoning models (e.g. CHAT_REASONING_EFFORT=minimal) so reasoning doesn't eat the reply budget.
-      ...(effort ? { reasoning: { effort } } : {}),
+      // Optional (CHAT_REASONING_EFFORT, e.g. low) so reasoning doesn't eat the reply budget.
+      ...reasoningOption("CHAT"),
     });
     if (res.status === "failed") throw new MemoraFailure("aiUnavailable", { reason: "failed" });
     text = (res.output_text ?? "").trim();

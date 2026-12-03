@@ -26,8 +26,19 @@ export function toAiFailure(e: unknown): MemoraFailure {
   return new MemoraFailure("aiUnavailable", { reason: "unknown" });
 }
 
-/** Optional reasoning effort per workflow (CHAT_/MEMORY_/INSIGHTS_REASONING_EFFORT) for reasoning models. */
-export function reasoningOption(envKey: "CHAT" | "MEMORY" | "INSIGHTS"): { reasoning?: { effort: "minimal" | "low" | "medium" | "high" } } {
-  const effort = process.env[`${envKey}_REASONING_EFFORT`];
-  return effort ? { reasoning: { effort: effort as "minimal" | "low" | "medium" | "high" } } : {};
+/** Reasoning levels the API accepts. Not every model takes every level: GPT-6 Luna has no `minimal`. */
+export const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+/** The configured level for a workflow (CHAT_/MEMORY_/INSIGHTS_REASONING_EFFORT); undefined = model default.
+ *  An unknown value is ignored (model default) rather than failing every call. */
+export function reasoningEffort(envKey: "CHAT" | "MEMORY" | "INSIGHTS", env: Record<string, string | undefined> = process.env): ReasoningEffort | undefined {
+  const raw = env[`${envKey}_REASONING_EFFORT`]?.trim().toLowerCase();
+  return raw && (REASONING_EFFORTS as readonly string[]).includes(raw) ? (raw as ReasoningEffort) : undefined;
+}
+
+/** `{ reasoning: { effort } }` for a request body, or nothing when no level is configured. */
+export function reasoningOption(envKey: "CHAT" | "MEMORY" | "INSIGHTS", env: Record<string, string | undefined> = process.env): { reasoning?: { effort: ReasoningEffort } } {
+  const effort = reasoningEffort(envKey, env);
+  return effort ? { reasoning: { effort } } : {};
 }

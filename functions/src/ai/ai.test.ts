@@ -150,3 +150,14 @@ test("reasoning effort comes from env; unknown values are ignored", async () => 
   assert.deepEqual(reasoningOption("INSIGHTS", { INSIGHTS_REASONING_EFFORT: "turbo" }), {});
   assert.deepEqual(reasoningOption("CHAT", {}), {});
 });
+
+test("memory IDs written into Insights text are removed before saving", () => {
+  assert.equal(Ins.stripAliases("Your capstone and first 10K (r21, r8, r1, r5). Family meals (r20, r17 and r9)."),
+    "Your capstone and first 10K. Family meals.");
+  assert.equal(Ins.stripAliases("Pride appeared in r1 and r3, more than last month [p2]."), "Pride appeared in, more than last month.");
+  assert.equal(Ins.stripAliases("Running and rest were both there."), "Running and rest were both there.");
+  assert.equal(Ins.stripAliases("Proud (R4)."), "Proud.");
+  const n = Ins.validateInsights({ ...goodIns, summaryBody: "You kept three memories (r1, r2, r3)." }, withPrev.ctx);
+  assert.equal(n.summaryBody, "You kept three memories.");
+  assert.deepEqual(n.emotionalSummary.evidenceMemoryIds, ["x1", "x3"]); // evidence is still kept
+});

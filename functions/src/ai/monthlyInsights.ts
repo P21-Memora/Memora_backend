@@ -26,8 +26,8 @@ export const INSIGHTS_LIMITS = {
 // ── Output schema ─────────────────────────────────────────────────────────────
 
 const evidenced = (what: string): JsonSchema => obj({
-  text: str(what),
-  evidenceMemoryIds: arr(str(), "IDs (like r2 or p1) of the memories this text is based on."),
+  text: str(`${what} Plain prose: never write memory IDs in the text.`),
+  evidenceMemoryIds: arr(str(), "IDs (like r2 or p1) of the memories this text is based on. IDs go here only, never in the text."),
 });
 
 export const INSIGHTS_SCHEMA_NAME = "monthly_insights";
@@ -55,7 +55,7 @@ Describe only what is in the memories provided. The counts are computed by the a
 
 Write in the second person ("you"), warm and concise.
 
-Every text must cite the memories it is based on using their IDs exactly as given (r… for this period, p… for the previous period). Only the comparison may cite previous-period memories. Never invent IDs.
+Each section has an evidenceMemoryIds list: put the IDs of the memories it is based on there, exactly as given (r… for this period, p… for the previous period). Only the comparison may cite previous-period memories. Never invent IDs. The user never sees IDs: never write them in any text (no "(r3)", "r1, r2" or "p1"); refer to memories by what happened instead.
 
 If comparison.allowed is false, comparison must be null. If true, compare the two periods' kept memories qualitatively, or return null if there is nothing meaningful to say.
 
@@ -133,8 +133,20 @@ function resolveEvidence(
   return unique.map((a) => allow(a) ?? (() => { throw invalid(`${where}.unknownEvidence`); })());
 }
 
+/** Removes memory aliases the model wrote into the text anyway: "(r21, r8)", "[p1]", "r3 and r4". */
+export function stripAliases(s: string): string {
+  const id = String.raw`[rp]\d+`;
+  const list = String.raw`${id}(?:\s*(?:,|and|&)\s*${id})*`;
+  return s
+    .replace(new RegExp(String.raw`\s*[(\[]\s*${list}\s*[)\]]`, "gi"), "")
+    .replace(new RegExp(String.raw`\b${list}\b`, "gi"), "")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
 function text(s: string, max: number, where: string): string {
-  const t = s.trim();
+  const t = stripAliases(s);
   if (!t || t.length > max) throw invalid(where);
   return t;
 }

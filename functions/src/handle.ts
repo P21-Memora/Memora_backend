@@ -1,6 +1,6 @@
 /**
  * The one code path every callable goes through (no Firebase imports → unit-testable):
- *   auth → validate request (zod) → idempotency (if the request has a requestId) → handler
+ *   auth (+ email verification) → validate request (zod) → idempotency (if the request has a requestId) → handler
  *   → validate response.
  * Failures are MemoraFailure; src/callable.ts turns them into HttpsError.
  */
@@ -11,6 +11,7 @@ import { runIdempotent, type OperationContext } from "./lib/idempotency.ts";
 import type { DocData, TxStore } from "./lib/store.ts";
 import type { PhotoStore } from "./lib/photos.ts";
 import type { AccountAdmin } from "./lib/accountAdmin.ts";
+import { mustVerifyEmail } from "./contracts/account.ts";
 
 export interface Deps {
   store: TxStore;
@@ -19,6 +20,14 @@ export interface Deps {
   photos?: PhotoStore;
   /** Admin access for account deletion. */
   account?: AccountAdmin;
+  /** When the Auth account was created (only asked for unverified email/password users). */
+  accountCreatedAt?: (uid: string) => Promise<Date | null>;
+}
+
+/** What the Firebase ID token says about how the caller signed in. */
+export interface CallerAuth {
+  provider: string | undefined;
+  emailVerified: boolean;
 }
 
 export interface HandlerContext<N extends CallableName> extends Deps {
@@ -33,17 +42,26 @@ export type Handler<N extends CallableName> = (ctx: HandlerContext<N>) => Promis
 export interface CallSpec {
   /** Set for callables whose request carries a requestId; null for naturally idempotent ones. */
   operationType: OperationType | null;
+  /** true → unverified email/password accounts may call it too (deleteAccountData). */
+  allowUnverifiedEmail?: boolean;
 }
 
 export async function handleCall<N extends CallableName>(
   name: N,
   spec: CallSpec,
   deps: Deps,
-  call: { uid: string | undefined; data: unknown },
+  call: { uid: string | undefined; data: unknown; auth?: CallerAuth },
   handler: Handler<N>,
 ): Promise<CallableResponse<N>> {
   if (!call.uid) throw new MemoraFailure("unauthenticated");
   const uid = call.uid;
+
+  // New email/password accounts must verify their address first (contracts/account.ts).
+  // The creation-time lookup only happens for unverified email/password callers.
+  if (!spec.allowUnverifiedEmail && call.auth?.provider === "password" && !call.auth.emailVerified) {
+    const createdAt = deps.accountCreatedAt ? await deps.accountCreatedAt(uid) : null;
+    if (mustVerifyEmail({ ...call.auth, createdAt })) throw new MemoraFailure("emailNotVerified");
+  }
 
   const parsed = CALLABLES[name].request.safeParse(call.data);
   if (!parsed.success) {

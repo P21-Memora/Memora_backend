@@ -12,7 +12,7 @@ import { handleCall, type CallSpec, type Deps, type Handler } from "./handle.ts"
 import { MemoraFailure } from "./lib/failure.ts";
 import { firestoreStore } from "./lib/store.ts";
 import { adminPhotoStore } from "./lib/photoStoreAdmin.ts";
-import { adminAccount } from "./lib/accountAdmin.ts";
+import { accountCreatedAt, adminAccount } from "./lib/accountAdmin.ts";
 import { log } from "./log.ts";
 
 /** Set with `firebase functions:secrets:set OPENAI_API_KEY`. Only AI callables may read it. */
@@ -29,7 +29,7 @@ function getDeps(): Deps {
     if (!getApps().some((a) => a.name === "[DEFAULT]")) initializeApp();
     const db = getFirestore();
     db.settings({ ignoreUndefinedProperties: false });
-    deps = { store: firestoreStore(db), now: () => new Date(), photos: adminPhotoStore(), account: adminAccount() };
+    deps = { store: firestoreStore(db), now: () => new Date(), photos: adminPhotoStore(), account: adminAccount(), accountCreatedAt };
   }
   return deps;
 }
@@ -53,7 +53,10 @@ export function callable<N extends CallableName>(name: N, options: CallableOptio
       const started = Date.now();
       const uid = req.auth?.uid;
       try {
-        const res = await handleCall(name, options, getDeps(), { uid, data: req.data }, handler);
+        const auth = req.auth
+          ? { provider: req.auth.token.firebase?.sign_in_provider, emailVerified: req.auth.token.email_verified === true }
+          : undefined;
+        const res = await handleCall(name, options, getDeps(), { uid, data: req.data, auth }, handler);
         log.info("callable.ok", { name, uid, ms: Date.now() - started });
         return res;
       } catch (e) {

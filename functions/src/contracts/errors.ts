@@ -31,6 +31,7 @@ export const ERROR_SPEC: Record<ErrorCode, { httpsCode: HttpsCode; retryable: bo
   aiRefused:                 { httpsCode: "failed-precondition", retryable: false, meaning: "Model refused the request" },
   aiInvalidOutput:           { httpsCode: "internal",            retryable: true,  meaning: "Output failed schema or evidence validation" },
   accountDeletionInProgress: { httpsCode: "failed-precondition", retryable: false, meaning: "Account is being deleted; all writes refused" },
+  emailNotVerified:          { httpsCode: "permission-denied",   retryable: false, meaning: "Email/password account (created on or after EMAIL_VERIFICATION_REQUIRED_FROM) hasn't verified its email" },
   internal:                  { httpsCode: "internal",            retryable: true,  meaning: "Unexpected server error" },
 };
 

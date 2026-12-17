@@ -41,4 +41,4 @@ export const getPeriodInsights = callable("getPeriodInsights",
 
 // G. Account (item 53)
 // No operation record: it would be deleted with the account; every step is idempotent instead.
-export const deleteAccountData = callable("deleteAccountData", { operationType: null, timeoutSeconds: 300 }, deleteAccountDataHandler);
+export const deleteAccountData = callable("deleteAccountData", { operationType: null, allowUnverifiedEmail: true, timeoutSeconds: 300 }, deleteAccountDataHandler);

@@ -29,3 +29,18 @@ export function adminAccount(): AccountAdmin {
     },
   };
 }
+
+/** Account creation time from Firebase Auth; cached per instance (it never changes). Null if the user is gone. */
+const createdAtCache = new Map<string, Date | null>();
+export async function accountCreatedAt(uid: string): Promise<Date | null> {
+  if (createdAtCache.has(uid)) return createdAtCache.get(uid)!;
+  let createdAt: Date | null = null;
+  try {
+    const t = Date.parse((await getAuth().getUser(uid)).metadata.creationTime);
+    createdAt = Number.isNaN(t) ? null : new Date(t);
+  } catch (e) {
+    if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+  }
+  if (createdAt) createdAtCache.set(uid, createdAt);
+  return createdAt;
+}

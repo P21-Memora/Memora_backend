@@ -54,3 +54,37 @@ test("index.ts exports exactly the callable names in the contract", async () => 
   const index = await import("./index.ts");
   assert.deepEqual(Object.keys(index).sort(), [...entry.CALLABLE_NAMES].sort());
 });
+
+test("email verification: new unverified email/password accounts are refused before any work", async () => {
+  const fresh = new Date("2026-12-18T10:00:00Z"), old = new Date("2026-11-01T10:00:00Z");
+  const withCreated = (createdAt: Date | null) => {
+    const asked: string[] = [];
+    return { asked, d: { ...deps(), accountCreatedAt: async (uid: string) => { asked.push(uid); return createdAt; } } };
+  };
+  const unverified = { provider: "password", emailVerified: false };
+  const call = (auth: { provider: string | undefined; emailVerified: boolean } | undefined) => ({ uid: "u1", data: { requestId: rid }, auth });
+
+  // New account, not verified → emailNotVerified, nothing written.
+  const a = withCreated(fresh);
+  await assert.rejects(handleCall("createConversation", spec, a.d, call(unverified), createConversation), fails("emailNotVerified"));
+  assert.deepEqual(a.asked, ["u1"]);
+  assert.equal(a.d.store.docs.size, 0);
+  // Unknown creation time counts as new.
+  await assert.rejects(handleCall("createConversation", spec, withCreated(null).d, call(unverified), createConversation), fails("emailNotVerified"));
+
+  // Accounts created before the cutoff keep working.
+  await handleCall("createConversation", spec, withCreated(old).d, call(unverified), createConversation);
+  // Verified and Google callers never trigger the lookup.
+  for (const auth of [{ provider: "password", emailVerified: true }, { provider: "google.com", emailVerified: true }, undefined]) {
+    const v = withCreated(fresh);
+    await handleCall("createConversation", spec, v.d, call(auth), createConversation);
+    assert.deepEqual(v.asked, []);
+  }
+  // deleteAccountData stays open so an unverified user can still remove their account.
+  const del = withCreated(fresh);
+  await assert.rejects(
+    handleCall("setFavorite", { operationType: null, allowUnverifiedEmail: true }, del.d,
+      { uid: "u1", data: { memoryId: "m1", isFavorite: true }, auth: unverified }, notImplemented()),
+    fails("internal", "notImplemented"));
+  assert.deepEqual(del.asked, []);
+});
